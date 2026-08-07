@@ -1,0 +1,3 @@
+-- Public demonstration data is rendered from src/data/mock.ts.
+-- Run `npm run supabase:seed-demo` after the stack starts to create an
+-- authenticated local demo account and its John Mokoena recovery journey.

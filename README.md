@@ -26,6 +26,37 @@ npm install
 npm run dev
 ```
 
+## Fully local Supabase
+
+The local stack is isolated from the hosted Supabase project. It uses Docker, disables email confirmation locally, applies the checked-in schema and exposes Supabase Studio and a local email inbox.
+
+```bash
+# Start the database, Auth, API, Storage, Studio and local email inbox
+npm run supabase:start
+
+# Create the local John Mokoena account and recovery journey
+npm run supabase:seed-demo
+
+# Start Vite with the local URL and publishable key injected automatically
+npm run dev:local
+```
+
+Local services:
+
+- App: `http://127.0.0.1:5173` (or the next available Vite port)
+- Supabase Studio: `http://127.0.0.1:54323`
+- Local email inbox: `http://127.0.0.1:54324`
+- API: `http://127.0.0.1:54321`
+
+Local demo credentials are intentionally non-sensitive and must never be used outside the local stack:
+
+```text
+Email: demo@legacyhub.local
+Password: LegacyDemo123!
+```
+
+Use `npm run supabase:reset` to rebuild the local database from migrations, and `npm run supabase:stop` to stop the containers. The normal `npm run dev` command continues to use `.env.local` and the hosted project.
+
 ## Quality checks
 
 ```bash
