@@ -6,7 +6,6 @@ export const demoCase = {
   maritalStatus: "Married",
   dateOfDeath: "2 August 2026",
   caseReference: "LH-2026-0802-JM",
-  progress: 68,
 } as const;
 
 export type JourneyStatus = "complete" | "current" | "upcoming";
@@ -31,21 +30,21 @@ export type JourneyStep = {
 export const journeySteps: JourneyStep[] = [
   {
     title: "Death registered", owner: "Department of Home Affairs",
-    status: "complete", date: "Registered 16 March",
+    status: "complete", date: "Registered 3 August",
     description: "A doctor or the funeral parlour issues the DHA-1663 notification of death, and Home Affairs registers it.",
     documents: ["DHA-1663 notification of death", "ID of the deceased", "ID of the informant"],
     nextStep: "Nothing further — this stage is closed.",
   },
   {
     title: "Death certificate issued", owner: "Department of Home Affairs",
-    status: "complete", date: "Issued 19 March",
+    status: "complete", date: "Issued 4 August",
     description: "The abridged certificate is usually issued the same day; the unabridged version takes longer and is the one most institutions want.",
     documents: ["Abridged death certificate", "Unabridged death certificate"],
     nextStep: "Order extra certified copies — most institutions keep one.",
   },
   {
     title: "Funeral arrangements", owner: "Funeral parlour · policy providers",
-    status: "complete", date: "Held 24 March",
+    status: "complete", date: "Held 6 August",
     description: "Burial or cremation, and any funeral policy claim. Funeral policies typically pay within 48 hours of a valid claim.",
     documents: ["Funeral policy schedule", "Death certificate", "Claimant ID"],
     nextStep: "Keep the invoice — funeral costs are claimable against the estate.",

@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { FileText, FolderLock, HeartHandshake, ShieldCheck, Sparkles } from "lucide-react";
 import { Brand } from "@/components/shared/brand";
+import { journeySteps } from "@/data/mock";
 
 const benefits = [
   { icon: HeartHandshake, label: "Guided Recovery Journey" },
@@ -8,6 +9,10 @@ const benefits = [
   { icon: FolderLock, label: "Secure Document Vault" },
   { icon: FileText, label: "Benefits & Estate Tracking" },
 ];
+
+const demoProgress = Math.round(
+  (journeySteps.filter((step) => step.status === "complete").length / journeySteps.length) * 100,
+);
 
 /** Code-native artwork keeps this experience distinctive, responsive and private. */
 export function AuthShowcase() {
@@ -27,9 +32,9 @@ export function AuthShowcase() {
         <div className="mx-auto flex w-full max-w-[42rem] flex-1 flex-col justify-center py-10">
           <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
             <p className="eyebrow !text-amber-200">A clearer way forward</p>
-            <h1 className="mt-4 max-w-xl text-balance font-display text-5xl font-semibold leading-[1.04] tracking-[-0.04em] xl:text-6xl">
+            <h2 className="mt-4 max-w-xl text-balance font-display text-5xl font-semibold leading-[1.04] tracking-[-0.04em] xl:text-6xl">
               You hold the memories. <span className="text-amber-200">We help hold the rest.</span>
-            </h1>
+            </h2>
             <p className="mt-6 max-w-lg text-[15px] leading-7 text-white/75 xl:text-base">
               A calm, secure place for your family to organise the documents, institutions and next steps that follow a loss.
             </p>
@@ -66,8 +71,8 @@ export function AuthShowcase() {
             <motion.div className="absolute right-[4%] top-[43%] w-44 rounded-3xl border border-white/20 bg-white/[.11] p-4 shadow-[0_24px_80px_rgba(0,0,0,.22)] backdrop-blur-xl" animate={{ y: [0, 8, 0], rotate: [1.5, -1, 1.5] }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}>
               <div className="flex items-center justify-between"><span className="record text-[9px] uppercase tracking-[.14em] text-white/60">Journey</span><span className="size-2 rounded-full bg-fynbos-400 shadow-[0_0_14px_rgba(126,154,114,.9)]"/></div>
               <p className="mt-3 text-[11px] font-semibold">Next: Retirement benefits</p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><motion.span className="block h-full rounded-full bg-amber-200" initial={{ width: 0 }} animate={{ width: "68%" }} transition={{ duration: 1.2, delay: .4 }} /></div>
-              <p className="record mt-2 text-[10px] text-white/55">68% complete</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><motion.span className="block h-full rounded-full bg-amber-200" initial={{ width: 0 }} animate={{ width: `${demoProgress}%` }} transition={{ duration: 1.2, delay: .4 }} /></div>
+              <p className="record mt-2 text-[10px] text-white/60">{demoProgress}% complete</p>
             </motion.div>
 
             <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-end gap-3">

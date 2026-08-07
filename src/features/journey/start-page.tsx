@@ -195,7 +195,7 @@ export function StartPage() {
               onChange={(e) => { setProvince(e.target.value); setTouched((t) => ({ ...t, province: true })); }}
               aria-invalid={!!fieldError("province")}
               aria-describedby={fieldError("province") ? "province-error" : "province-hint"}
-              className={cn(inputCls(!!fieldError("province")), !province && "text-black/40")}
+              className={cn(inputCls(!!fieldError("province")), !province && "text-black/60")}
             >
               <option value="">Choose a province</option>
               {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -220,7 +220,7 @@ export function StartPage() {
               onChange={(e) => { setRelationship(e.target.value); setTouched((t) => ({ ...t, relationship: true })); }}
               aria-invalid={!!fieldError("relationship")}
               aria-describedby={fieldError("relationship") ? "relationship-error" : undefined}
-              className={cn(inputCls(!!fieldError("relationship")), !relationship && "text-black/40")}
+              className={cn(inputCls(!!fieldError("relationship")), !relationship && "text-black/60")}
             >
               <option value="">Choose one</option>
               {RELATIONSHIPS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -237,18 +237,18 @@ export function StartPage() {
           </Button>
 
           {!user && !authLoading && (
-            <p className="flex items-start gap-2 text-[12px] leading-5 text-black/45">
+            <p className="flex items-start gap-2 text-[12px] leading-5 text-black/60">
               <Info size={13} className="mt-0.5 shrink-0" />
               You'll be asked to create an account so this journey is saved and can be shared with family.
             </p>
           )}
 
-          <p className="record flex items-center justify-center gap-1.5 pt-1 text-[10px] text-black/35">
+          <p className="record flex items-center justify-center gap-1.5 pt-1 text-[10px] text-black/60">
             <Lock size={11} /> Visible only to you and the family you invite
           </p>
         </form>
 
-        <p className="mt-8 text-center text-[13px] text-black/50">
+        <p className="mt-8 text-center text-[13px] text-black/60">
           Not ready? <Link to="/dashboard" className="font-semibold text-harbor-600 hover:underline">Look around the demo first</Link>
         </p>
       </motion.div>
@@ -268,7 +268,7 @@ function Field({
       {error ? (
         <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-[11.5px] font-medium text-[#b5544a]">{error}</p>
       ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="mt-1.5 text-[11.5px] leading-4 text-black/40">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="mt-1.5 text-[11.5px] leading-4 text-black/60">{hint}</p>
       ) : null}
     </div>
   );

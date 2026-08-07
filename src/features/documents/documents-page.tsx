@@ -88,8 +88,8 @@ export function DocumentsPage() {
 
       <section aria-label="Document completion" className="mt-8 grid gap-4 sm:grid-cols-3">
         <Card className="p-5 shadow-none"><p className="eyebrow">Vault completion</p><p className="record mt-2 text-3xl font-semibold">{vault.summary.progress}%</p><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/[.06]"><motion.div initial={{ width: 0 }} animate={{ width: `${vault.summary.progress}%` }} className="h-full rounded-full bg-fynbos-500"/></div></Card>
-        <Card className="p-5 shadow-none"><p className="eyebrow">Uploaded</p><p className="record mt-2 text-3xl font-semibold text-fynbos-600">{vault.summary.uploaded}</p><p className="mt-1 text-xs text-black/45">Secure copies available</p></Card>
-        <Card className="p-5 shadow-none"><p className="eyebrow">Still needed</p><p className="record mt-2 text-3xl font-semibold text-ember-600">{vault.summary.missing}</p><p className="mt-1 text-xs text-black/45">Highlighted for the family</p></Card>
+        <Card className="p-5 shadow-none"><p className="eyebrow">Uploaded</p><p className="record mt-2 text-3xl font-semibold text-fynbos-600">{vault.summary.uploaded}</p><p className="mt-1 text-xs text-black/60">Secure copies available</p></Card>
+        <Card className="p-5 shadow-none"><p className="eyebrow">Still needed</p><p className="record mt-2 text-3xl font-semibold text-ember-600">{vault.summary.missing}</p><p className="mt-1 text-xs text-black/60">Highlighted for the family</p></Card>
       </section>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -103,7 +103,7 @@ export function DocumentsPage() {
                 <StatusBadge tone={document.status === "uploaded" ? "fynbos" : "coral"}>{document.status === "uploaded" ? "Uploaded" : "Missing"}</StatusBadge>
               </div>
               <h2 className="mt-4 font-display text-lg font-semibold">{document.name}</h2>
-              <p className="record mt-1 text-[10.5px] text-black/40">{document.category} · {document.status === "uploaded" ? formatSize(document.sizeBytes) : "Required for a later stage"}</p>
+              <p className="record mt-1 text-[10.5px] text-black/60">{document.category} · {document.status === "uploaded" ? formatSize(document.sizeBytes) : "Required for a later stage"}</p>
               <div className="mt-5 flex gap-2 border-t border-black/[.06] pt-4">
                 {document.status === "missing" ? (
                   <Button size="sm" className="w-full" onClick={() => beginUpload(document)}><FileUp size={14}/> Upload this item</Button>
@@ -119,7 +119,7 @@ export function DocumentsPage() {
         ))}
       </div>
 
-      <p className="record mt-8 flex items-center gap-2 text-[10px] text-black/35"><ShieldCheck size={13}/> Private files use signed previews and remain restricted to the journey owner. Demo uploads stay only in this browser.</p>
+      <p className="record mt-8 flex items-center gap-2 text-[10px] text-black/60"><ShieldCheck size={13}/> Private files use signed previews and remain restricted to the journey owner. Demo uploads stay only in this browser.</p>
 
       <Dialog open={!!preview} onOpenChange={(open) => { if (!open) setPreview(null); }}>
         <DialogContent className="max-w-3xl">
@@ -130,7 +130,7 @@ export function DocumentsPage() {
               : <iframe src={preview.url} title={`Preview of ${preview.document.name}`} className="mt-5 h-[65vh] w-full rounded-2xl border border-black/10 bg-cream"/>
           ) : (
             <div className="mt-5 grid min-h-80 place-items-center rounded-3xl border border-dashed border-black/10 bg-cream p-8 text-center">
-              <div><span className="mx-auto grid size-16 place-items-center rounded-3xl bg-white text-harbor-600 shadow-card"><Check size={26}/></span><p className="mt-5 font-semibold">Secure demonstration preview</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-black/50">This sample record confirms the document is available. Demo mode intentionally contains no real personal document content.</p></div>
+              <div><span className="mx-auto grid size-16 place-items-center rounded-3xl bg-white text-harbor-600 shadow-card"><Check size={26}/></span><p className="mt-5 font-semibold">Secure demonstration preview</p><p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-black/60">This sample record confirms the document is available. Demo mode intentionally contains no real personal document content.</p></div>
             </div>
           )}
         </DialogContent>

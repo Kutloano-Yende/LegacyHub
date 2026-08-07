@@ -93,13 +93,14 @@ export function Navbar() {
           onClick={() => setOpen(!open)}
           aria-label="Toggle navigation"
           aria-expanded={open}
+          aria-controls="mobile-navigation"
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
 
       {open && (
-        <nav className="border-t border-black/[.06] bg-cream px-4 py-3 lg:hidden">
+        <nav id="mobile-navigation" className="border-t border-black/[.06] bg-cream px-4 py-3 lg:hidden">
           {(marketing ? marketingLinks : appLinks).map((link) =>
             marketing ? (
               <a key={link.to} href={link.to} onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 text-sm font-medium">

@@ -51,7 +51,8 @@ export function ResourcesPage() {
           />
         </div>
         <label className="relative block w-full lg:max-w-sm">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-black/35" size={17} />
+          <span className="sr-only">Search institutions</span>
+          <Search aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 text-black/60" size={17} />
           <Input className="pl-11" placeholder="Search institutions" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
       </div>
@@ -62,6 +63,7 @@ export function ResourcesPage() {
           <button
             key={g.key}
             onClick={() => setGroup(g.key)}
+            aria-pressed={group === g.key}
             className={cn(
               "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[13px] font-medium transition",
               group === g.key
@@ -94,11 +96,11 @@ export function ResourcesPage() {
                   <span className={cn("rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider", groupTone[r.group])}>
                     {r.group}
                   </span>
-                  <ArrowRight size={16} className={cn("shrink-0 text-black/25 transition", open?.name === r.name && "rotate-90 text-harbor-600")} />
+                  <ArrowRight size={16} className={cn("shrink-0 text-black/60 transition", open?.name === r.name && "rotate-90 text-harbor-600")} />
                 </div>
                 <h2 className="mt-4 font-display text-lg font-semibold leading-snug">{r.name}</h2>
-                <p className="mt-2 flex-1 text-[13px] leading-6 text-black/50">{r.blurb}</p>
-                <div className="record mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] text-black/40">
+                <p className="mt-2 flex-1 text-[13px] leading-6 text-black/60">{r.blurb}</p>
+                <div className="record mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10.5px] text-black/60">
                   <span className="flex items-center gap-1.5"><Clock size={12} /> {r.time}</span>
                   <span className="flex items-center gap-1.5"><FileText size={12} /> {r.documents.length} documents</span>
                 </div>
@@ -117,7 +119,7 @@ export function ResourcesPage() {
                 <span className={cn("rounded-full px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider", groupTone[open.group])}>{open.group}</span>
                 <h2 className="mt-3 font-display text-2xl font-semibold">{open.name}</h2>
               </div>
-              <button onClick={() => setOpen(null)} className="text-[13px] font-medium text-black/40 hover:text-ink">Close</button>
+              <button onClick={() => setOpen(null)} className="text-[13px] font-medium text-black/60 hover:text-ink">Close</button>
             </div>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-black/55">{open.blurb}</p>
 
@@ -127,7 +129,7 @@ export function ResourcesPage() {
                 <ul className="mt-3 space-y-2">
                   {open.documents.map((d) => (
                     <li key={d} className="flex gap-2.5 text-[13px] leading-5 text-black/55">
-                      <FileText size={13} className="mt-0.5 shrink-0 text-black/30" /> {d}
+                      <FileText size={13} className="mt-0.5 shrink-0 text-black/60" /> {d}
                     </li>
                   ))}
                 </ul>
@@ -148,11 +150,11 @@ export function ResourcesPage() {
       {filtered.length === 0 && (
         <div className="mt-10 rounded-3xl border border-dashed border-black/10 py-20 text-center">
           <p className="font-semibold">No institutions found</p>
-          <p className="mt-1 text-sm text-black/45">Try a different name, or clear the filter.</p>
+          <p className="mt-1 text-sm text-black/60">Try a different name, or clear the filter.</p>
         </div>
       )}
 
-      <p className="mt-8 text-[10px] leading-5 text-black/35">
+      <p className="mt-8 text-[10px] leading-5 text-black/60">
         These resources provide general demonstration information only. Requirements, forms and timelines must be
         confirmed directly with the relevant South African institution or a qualified professional.
       </p>

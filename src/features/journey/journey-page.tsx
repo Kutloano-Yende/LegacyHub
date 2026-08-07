@@ -84,7 +84,7 @@ export function JourneyPage() {
             <p className="eyebrow">Overall progress</p>
             <div className="mt-2 flex flex-wrap items-baseline gap-3">
               <span className="record font-display text-4xl font-semibold">{progress}%</span>
-              <span className="text-sm text-black/50">
+              <span className="text-sm text-black/60">
                 {completed} complete · {inProgress} in progress · {journeySteps.length - completed - inProgress} ahead
               </span>
             </div>
@@ -123,7 +123,7 @@ export function JourneyPage() {
                       "relative z-10 grid size-11 place-items-center rounded-full border-2 transition-all duration-200",
                       step.status === "complete" && "border-fynbos-500 bg-fynbos-500 text-white",
                       step.status === "current" && "border-ember-500 bg-ember-50 text-ember-500 ring-4 ring-ember-50",
-                      step.status === "upcoming" && "border-black/10 bg-white text-black/30",
+                      step.status === "upcoming" && "border-black/10 bg-white text-black/60",
                     )}
                   >
                     {step.status === "complete" ? (
@@ -149,19 +149,19 @@ export function JourneyPage() {
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h2 className={cn("font-display text-lg font-semibold", step.status === "upcoming" && "text-black/45")}>
+                      <h2 className={cn("font-display text-lg font-semibold", step.status === "upcoming" && "text-black/60")}>
                         {step.title}
                       </h2>
-                      <p className="record mt-1 text-[11px] text-black/40">{step.owner}</p>
+                      <p className="record mt-1 text-[11px] text-black/60">{step.owner}</p>
                     </div>
                     <StatusBadge tone={step.status === "complete" ? "fynbos" : step.status === "current" ? "coral" : "neutral"}>
                       {statusLabel[step.status]}
                     </StatusBadge>
                   </div>
 
-                  <p className="mt-3 max-w-xl text-sm leading-6 text-black/50">{step.description}</p>
+                  <p className="mt-3 max-w-xl text-sm leading-6 text-black/60">{step.description}</p>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-black/40">
+                  <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-black/60">
                     <span className="flex items-center gap-1.5"><Clock size={13} /> {step.date}</span>
                     <span className="flex items-center gap-1.5"><FileText size={13} /> {step.documents.length} documents</span>
                   </div>
@@ -176,23 +176,23 @@ export function JourneyPage() {
           <Card className="p-6">
             <p className="eyebrow">Stage {selected + 1} of {journeySteps.length}</p>
             <h3 className="mt-2 font-display text-lg font-semibold">{stage.title}</h3>
-            <p className="record mt-1 text-[11px] text-black/40">{stage.owner}</p>
+            <p className="record mt-1 text-[11px] text-black/60">{stage.owner}</p>
 
             <div className="mt-4 flex justify-between gap-3 border-t border-black/[.06] pt-4 text-sm">
-              <span className="text-black/40">Typical duration</span>
+              <span className="text-black/60">Typical duration</span>
               <span className="record font-medium">{stage.date}</span>
             </div>
 
-            <p className="eyebrow mt-5 text-black/35">Required documents</p>
+            <p className="eyebrow mt-5 text-black/60">Required documents</p>
             <ul className="mt-2.5 space-y-2">
               {stage.documents.map((doc) => (
                 <li key={doc} className="flex gap-2.5 text-sm leading-5 text-black/55">
-                  <FileText size={14} className="mt-0.5 shrink-0 text-black/30" /> {doc}
+                  <FileText size={14} className="mt-0.5 shrink-0 text-black/60" /> {doc}
                 </li>
               ))}
             </ul>
 
-            <p className="eyebrow mt-5 text-black/35">What happens next</p>
+            <p className="eyebrow mt-5 text-black/60">What happens next</p>
             <p className="mt-2 text-sm leading-6 text-black/55">{stage.nextStep}</p>
 
             {stage.id && (
@@ -212,7 +212,7 @@ export function JourneyPage() {
             <p className="mt-2.5 text-sm leading-6 text-black/55">{guideTip(selected)}</p>
           </Card>
 
-          <p className="px-2 text-[10px] leading-4 text-black/35">
+          <p className="px-2 text-[10px] leading-4 text-black/60">
             All timelines and institutional steps are demonstration guidance and must be verified with the relevant institution.
           </p>
         </aside>

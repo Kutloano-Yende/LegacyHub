@@ -45,7 +45,7 @@ export function GuidePage() {
   const [thinking, setThinking] = useState(false);
   const [generatedPlan, setGeneratedPlan] = useState(false);
   const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
-  const endRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
   const fallback = `I can help with anything on ${journey.name}'s journey — the documents each office wants, how long a stage usually takes, or what to do next. In this prototype I answer from a fixed script rather than a live model, so try one of the suggested questions for the fullest answer.`;
 
   const introMessage = useCallback(() => {
@@ -54,7 +54,10 @@ export function GuidePage() {
   }, [current, journey.steps]);
   const chat = useGuideMessages(journey.journeyId, journey.isDemo, introMessage());
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [chat.messages, thinking]);
+  useEffect(() => {
+    const messages = messagesRef.current;
+    if (messages && messages.scrollHeight > messages.clientHeight) messages.scrollTop = messages.scrollHeight;
+  }, [chat.messages, thinking]);
   useEffect(() => {
     const goOnline = () => setOffline(false);
     const goOffline = () => setOffline(true);
@@ -106,7 +109,7 @@ export function GuidePage() {
     <div className="page-shell py-8 sm:py-12">
       <div className="grid gap-5 lg:grid-cols-[1fr_19rem]">
         {/* Conversation */}
-        <div className="flex min-h-[calc(100vh-11rem)] flex-col overflow-hidden rounded-[2rem] border border-black/[.07] bg-white shadow-card">
+        <div className="flex h-[calc(100dvh-8.5rem)] min-h-[36rem] flex-col overflow-hidden rounded-[2rem] border border-black/[.07] bg-white shadow-card sm:h-[calc(100vh-11rem)]">
           <header className="flex items-center justify-between gap-3 border-b border-black/[.06] px-5 py-4 sm:px-7">
             <div className="flex items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-harbor-900 text-white">
@@ -117,7 +120,7 @@ export function GuidePage() {
                   <h1 className="font-display text-base font-semibold">Family Guide</h1>
                   <StatusBadge tone="neutral">{offline ? "Offline fallback" : "Demo guidance"}</StatusBadge>
                 </div>
-                <p className="record flex items-center gap-1.5 truncate text-[10.5px] text-black/40">
+                <p className="record flex items-center gap-1.5 truncate text-[10.5px] text-black/60">
                   <span className="size-1.5 rounded-full bg-fynbos-500" /> Journey for {journey.name}
                 </p>
               </div>
@@ -126,7 +129,7 @@ export function GuidePage() {
           </header>
 
           <div className="border-b border-black/[.05] bg-cream/70 px-5 py-2.5 sm:px-7">
-            <p className="text-[10px] leading-4 text-black/40">
+            <p className="text-[10px] leading-4 text-black/60">
               <strong className="font-semibold text-black/55">Prototype:</strong> answers come from a fixed script, not
               a live model, and are not legal, financial or institutional confirmation.
             </p>
@@ -135,7 +138,7 @@ export function GuidePage() {
           {chat.error && <p role="alert" className="mx-5 mt-4 flex items-start gap-2 rounded-xl bg-ember-50 px-3 py-2.5 text-xs leading-5 text-black/60"><AlertCircle size={14} className="mt-0.5 shrink-0 text-ember-500" />{chat.error}</p>}
           {offline && <p role="status" className="mx-5 mt-4 flex items-start gap-2 rounded-xl bg-ember-50 px-3 py-2.5 text-xs leading-5 text-black/60"><WifiOff size={14} className="mt-0.5 shrink-0 text-ember-500" />Offline fallback is active. Your messages stay in this browser and guide responses use the built-in demo.</p>}
 
-          <div className="flex-1 overflow-auto px-4 py-7 sm:px-10">
+          <div ref={messagesRef} className="flex-1 scroll-smooth overflow-auto px-4 py-7 sm:px-10">
             <div className="mx-auto flex max-w-2xl flex-col gap-4">
               <AnimatePresence initial={false}>
                 {chat.messages.map((m) => (
@@ -155,7 +158,7 @@ export function GuidePage() {
               </AnimatePresence>
 
               {thinking && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mr-auto flex gap-1.5 rounded-3xl rounded-bl-md bg-cream px-5 py-4">
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status" aria-label="Family Guide is preparing a response" className="mr-auto flex gap-1.5 rounded-3xl rounded-bl-md bg-cream px-5 py-4">
                   {[0, 1, 2].map((d) => (
                     <motion.span
                       key={d}
@@ -173,14 +176,14 @@ export function GuidePage() {
                     <button
                       key={s}
                       onClick={() => send(s)}
-                      className="rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-medium text-black/55 transition hover:border-harbor-400 hover:text-harbor-600"
+                      disabled={thinking}
+                      className="rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-medium text-black/55 transition hover:border-harbor-400 hover:text-harbor-600 disabled:pointer-events-none disabled:opacity-50"
                     >
                       {s}
                     </button>
                   ))}
                 </div>
               )}
-              <div ref={endRef} />
             </div>
           </div>
 
@@ -195,9 +198,9 @@ export function GuidePage() {
                 aria-label="Message the Family Guide"
                 className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
               />
-              <Button size="icon" onClick={() => send()} aria-label="Send message"><ArrowUp size={17} /></Button>
+              <Button size="icon" onClick={() => send()} aria-label="Send message" disabled={thinking || !input.trim()}><ArrowUp size={17} /></Button>
             </div>
-            <p className="record mt-3 flex items-center justify-center gap-1.5 text-[10px] text-black/35">
+            <p className="record mt-3 flex items-center justify-center gap-1.5 text-[10px] text-black/60">
               <LockKeyhole size={11} /> Private prototype conversation · No live institutional access
             </p>
           </footer>
@@ -208,13 +211,13 @@ export function GuidePage() {
           <div className="rounded-3xl border border-black/[.07] bg-white p-5 shadow-card">
             <p className="eyebrow">Where you are</p>
             <h2 className="mt-2 font-display text-base font-semibold">{current.title}</h2>
-            <p className="record mt-1 text-[10.5px] text-black/40">{current.owner} · {current.date}</p>
-            <p className="mt-3 text-[13px] leading-6 text-black/50">{current.nextStep}</p>
+            <p className="record mt-1 text-[10.5px] text-black/60">{current.owner} · {current.date}</p>
+            <p className="mt-3 text-[13px] leading-6 text-black/60">{current.nextStep}</p>
           </div>
 
           <div className="rounded-3xl border border-harbor-600/10 bg-harbor-50 p-5">
             <p className="flex items-center gap-2 text-sm font-semibold"><ListChecks size={15} className="text-harbor-600"/> Personal recovery plan</p>
-            {!generatedPlan ? <><p className="mt-2.5 text-[13px] leading-6 text-black/55">Turn the current journey, missing documents and parallel benefit checks into one focused checklist.</p><Button size="sm" className="mt-4 w-full" onClick={generatePlan}>Generate plan <Sparkles size={14}/></Button></> : <div className="mt-4 space-y-4"><div className="rounded-2xl bg-white p-4 shadow-sm"><p className="eyebrow text-black/35">Next action</p><p className="mt-2 text-[12.5px] font-semibold leading-5 text-harbor-900">{current.nextStep}</p></div><ol className="space-y-3">{journey.steps.slice(Math.max(0, journey.steps.findIndex((step) => step.title === current.title)), Math.max(0, journey.steps.findIndex((step) => step.title === current.title)) + 4).map((step, index) => <li key={step.title} className="flex gap-3 text-[12px] leading-5 text-black/55"><span className="record grid size-6 shrink-0 place-items-center rounded-full bg-white text-[9px] font-semibold text-harbor-600">{index + 1}</span><span><strong className="block font-semibold text-ink">{step.title}</strong>{step.owner}</span></li>)}</ol><div className="border-t border-harbor-600/10 pt-3">{current.documents.slice(0, 3).map((document) => <p key={document} className="mt-1.5 flex gap-2 text-[11.5px] text-black/55"><Check size={13} className="mt-0.5 shrink-0 text-fynbos-600"/>{document}</p>)}</div><Button size="sm" variant="outline" className="w-full" onClick={() => send("Which plan item should I do first?")}>Discuss this plan <ArrowRight size={14}/></Button></div>}
+            {!generatedPlan ? <><p className="mt-2.5 text-[13px] leading-6 text-black/55">Turn the current journey, missing documents and parallel benefit checks into one focused checklist.</p><Button size="sm" className="mt-4 w-full" onClick={generatePlan} disabled={thinking}>Generate plan <Sparkles size={14}/></Button></> : <div className="mt-4 space-y-4"><div className="rounded-2xl bg-white p-4 shadow-sm"><p className="eyebrow text-black/60">Next action</p><p className="mt-2 text-[12.5px] font-semibold leading-5 text-harbor-900">{current.nextStep}</p></div><ol className="space-y-3">{journey.steps.slice(Math.max(0, journey.steps.findIndex((step) => step.title === current.title)), Math.max(0, journey.steps.findIndex((step) => step.title === current.title)) + 4).map((step, index) => <li key={step.title} className="flex gap-3 text-[12px] leading-5 text-black/55"><span className="record grid size-6 shrink-0 place-items-center rounded-full bg-white text-[9px] font-semibold text-harbor-600">{index + 1}</span><span><strong className="block font-semibold text-ink">{step.title}</strong>{step.owner}</span></li>)}</ol><div className="border-t border-harbor-600/10 pt-3">{current.documents.slice(0, 3).map((document) => <p key={document} className="mt-1.5 flex gap-2 text-[11.5px] text-black/55"><Check size={13} className="mt-0.5 shrink-0 text-fynbos-600"/>{document}</p>)}</div><Button size="sm" variant="outline" className="w-full" onClick={() => send("Which plan item should I do first?")} disabled={thinking}>Discuss this plan <ArrowRight size={14}/></Button></div>}
           </div>
 
           <div className="rounded-3xl border border-black/[.07] bg-white p-5 shadow-card">

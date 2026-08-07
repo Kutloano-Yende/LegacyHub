@@ -72,7 +72,7 @@ export function LandingPage() {
               <Button size="lg" asChild><Link to="/start">Start Recovery Case <ArrowRight size={17} /></Link></Button>
               <Button size="lg" variant="outline" asChild><a href="#how">See How It Works</a></Button>
             </div>
-            <p className="record mt-5 text-[11px] text-black/40">Free to use · POPIA-compliant · No card required</p>
+            <p className="record mt-5 text-[11px] text-black/60">Free to use · POPIA-compliant · No card required</p>
           </motion.div>
 
           {/* The hero image is the product itself, not an illustration. */}
@@ -87,13 +87,13 @@ export function LandingPage() {
                 <span className="size-2.5 rounded-full bg-black/10" />
                 <span className="size-2.5 rounded-full bg-black/10" />
                 <span className="size-2.5 rounded-full bg-black/10" />
-                <span className="record ml-2 text-[10px] text-black/35">legacyhub.co.za / journey</span>
+                <span className="record ml-2 text-[10px] text-black/60">legacyhub.co.za / journey</span>
               </div>
               <div className="p-6">
                 <div className="flex items-end justify-between">
                   <div>
                     <p className="font-display text-lg font-semibold">Journey for {demoCase.name}</p>
-                    <p className="record mt-0.5 text-[11px] text-black/40">Stage {heroStage} of {journeySteps.length} · {demoCase.province}</p>
+                    <p className="record mt-0.5 text-[11px] text-black/60">Stage {heroStage} of {journeySteps.length} · {demoCase.province}</p>
                   </div>
                   <span className="record font-display text-3xl font-semibold text-harbor-600">{heroProgress}%</span>
                 </div>
@@ -117,8 +117,8 @@ export function LandingPage() {
                         {s.state === "active" && <span className="size-1.5 rounded-full bg-ember-500" />}
                       </span>
                       <div className="min-w-0">
-                        <p className={cn("text-[13px] font-medium leading-5", s.state === "next" && "text-black/35")}>{s.label}</p>
-                        <p className="record text-[10px] text-black/35">{s.meta}</p>
+                        <p className={cn("text-[13px] font-medium leading-5", s.state === "next" && "text-black/60")}>{s.label}</p>
+                        <p className="record text-[10px] text-black/60">{s.meta}</p>
                       </div>
                     </div>
                   ))}
@@ -148,7 +148,7 @@ export function LandingPage() {
                 <Card className="h-full p-7 shadow-none transition duration-300 ease-settle hover:-translate-y-1 hover:shadow-card">
                   <span className="grid size-11 place-items-center rounded-2xl bg-harbor-50 text-harbor-600"><item.icon size={20} /></span>
                   <h3 className="mt-6 text-xl font-semibold">{item.title}</h3>
-                  <p className="mt-3 text-sm leading-6 text-black/50">{item.copy}</p>
+                  <p className="mt-3 text-sm leading-6 text-black/60">{item.copy}</p>
                 </Card>
               </motion.div>
             ))}
@@ -173,7 +173,7 @@ export function LandingPage() {
                 <span className="h-px flex-1 bg-black/[.08]" />
               </div>
               <h3 className="mt-4 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-black/50">{step.copy}</p>
+              <p className="mt-2 text-sm leading-6 text-black/60">{step.copy}</p>
             </motion.div>
           ))}
         </div>
@@ -201,7 +201,7 @@ export function LandingPage() {
             ].map(([label, meta], i) => (
               <div key={label} className={cn("rounded-2xl p-4", i < 3 ? "bg-white/[.09]" : "bg-white/[.05]")}>
                 <p className="text-sm font-semibold">{label}</p>
-                <p className="record mt-1 text-[10.5px] text-white/45">{meta}</p>
+                <p className="record mt-1 text-[10.5px] text-white/60">{meta}</p>
               </div>
             ))}
           </motion.div>
@@ -222,7 +222,7 @@ export function LandingPage() {
             <Card className="h-full p-8">
               <span className="grid size-11 place-items-center rounded-2xl bg-ember-50 text-ember-500"><MessageCircleHeart size={20} /></span>
               <h3 className="mt-6 text-2xl font-semibold">The AI Family Guide</h3>
-              <p className="mt-3 max-w-lg text-sm leading-6 text-black/50">
+              <p className="mt-3 max-w-lg text-sm leading-6 text-black/60">
                 It knows your journey — the province, the stage, the documents you've already uploaded — and answers in
                 plain language. Ask "do we need a lawyer?" and get an answer about <em>your</em> estate, not a general article.
               </p>
@@ -232,7 +232,7 @@ export function LandingPage() {
                 </div>
                 <div className="mr-auto max-w-[92%] rounded-3xl rounded-bl-md bg-cream px-5 py-3.5 text-[13px] leading-6 text-black/65">
                   Not necessarily. This estate looks like it's under R250,000, which usually qualifies for the simpler
-                  Letters of Authority route — you can do that yourself at the Master's office in Polokwane.
+                  Letters of Authority route — you can do that yourself at the Master's Office serving Gauteng.
                 </div>
               </div>
             </Card>
@@ -248,7 +248,7 @@ export function LandingPage() {
               <Card className="h-full p-6 shadow-none transition duration-300 ease-settle hover:-translate-y-1 hover:shadow-card">
                 <span className="grid size-10 place-items-center rounded-2xl bg-harbor-50 text-harbor-600"><f.icon size={18} /></span>
                 <h3 className="mt-5 text-lg font-semibold">{f.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-black/50">{f.copy}</p>
+                <p className="mt-2 text-sm leading-6 text-black/60">{f.copy}</p>
               </Card>
             </motion.div>
           ))}
@@ -271,7 +271,7 @@ export function LandingPage() {
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-harbor-100 text-xs font-bold text-harbor-600">{s.initials}</span>
                     <div>
                       <p className="text-sm font-semibold">{s.name}</p>
-                      <p className="record text-[10.5px] text-black/40">{s.role}</p>
+                      <p className="record text-[10.5px] text-black/60">{s.role}</p>
                     </div>
                   </div>
                 </Card>
@@ -291,7 +291,7 @@ export function LandingPage() {
               Start a journey in under two minutes. We'll take it from there, one step at a time.
             </p>
             <Button size="lg" className="mt-8" asChild><Link to="/start">Start a Journey <ArrowRight size={17} /></Link></Button>
-            <p className="record mt-4 text-[10px] text-black/35">Prototype experience · Institutional results shown are demonstration data</p>
+            <p className="record mt-4 text-[10px] text-black/60">Prototype experience · Institutional results shown are demonstration data</p>
           </div>
         </motion.div>
       </section>
