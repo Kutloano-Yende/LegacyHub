@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,12 +7,26 @@
   * { @apply border-black/10; }
   html { scroll-behavior: smooth; }
   body { @apply m-0 bg-cream font-sans text-ink antialiased; }
-  h1, h2, h3 { @apply font-display tracking-[-0.035em]; }
+  /* Fraunces carries more width than DM Sans — it needs looser tracking. */
+  h1, h2, h3 { @apply font-display tracking-[-0.018em]; }
   button, a { -webkit-tap-highlight-color: transparent; }
-  ::selection { @apply bg-sage-100 text-sage-900; }
+  ::selection { @apply bg-ember-50 text-harbor-900; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-harbor-400; }
 }
+
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .page-shell { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10; }
-  .noise { background-image: radial-gradient(rgba(38,58,48,.08) .7px, transparent .7px); background-size: 13px 13px; }
+  .noise { background-image: radial-gradient(rgba(18,42,56,.07) .7px, transparent .7px); background-size: 13px 13px; }
+  /* Reference numbers, dates and durations — anything that is technically a record. */
+  .record { @apply font-mono tabular-nums tracking-[.01em]; }
+  .eyebrow { @apply font-mono text-[10.5px] uppercase tracking-[.16em] text-ember-500; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

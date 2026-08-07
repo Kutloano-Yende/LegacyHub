@@ -1,10 +1,182 @@
-import { Check, ChevronRight, Circle, LockKeyhole, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { motion } from "framer-motion";
+import { Check, Clock, FileText, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/shared/page-heading";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { demoCase, journeySteps } from "@/data/mock";
+import { demoCase, journeySteps, type JourneyStatus } from "@/data/mock";
 import { cn } from "@/lib/utils";
 
-export function JourneyPage() { return <div className="page-shell py-12 sm:py-16"><div className="flex flex-wrap items-center gap-2"><StatusBadge tone="neutral">{demoCase.caseReference}</StatusBadge><StatusBadge tone="neutral">Prototype case</StatusBadge></div><div className="mt-5"><PageHeading eyebrow={`${demoCase.name} · Recovery journey`} title="One clear path through everything that comes next." description="A guided timeline for the documents, institutions, benefits and legal processes this family may need to manage after John’s death."/></div><div className="mt-14 grid gap-10 lg:grid-cols-[1fr_20rem]"><div className="relative space-y-4 before:absolute before:bottom-12 before:left-[2.1rem] before:top-12 before:w-px before:bg-black/10">{journeySteps.map((step,index)=><motion.div key={step.title} initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}} transition={{delay:index*.07}}><Card className={cn("relative grid grid-cols-[auto_1fr] gap-5 p-5 sm:p-7",step.status === "current" && "border-sage-400/50 ring-4 ring-sage-50")}><span className={cn("relative z-10 grid size-10 place-items-center rounded-full border-4 border-white",step.status === "complete" && "bg-sage-500 text-white", step.status === "current" && "bg-coral-500 text-white",step.status === "upcoming" && "bg-black/5 text-black/30")}>{step.status === "complete" ? <Check size={17}/> : step.status === "current" ? <Circle size={12} fill="currentColor"/> : <LockKeyhole size={15}/>}</span><div><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-3"><span className="text-xs text-black/35">0{index+1}</span><h2 className="text-xl font-semibold">{step.title}</h2></div>{step.status === "current" && <StatusBadge tone="coral">Action required</StatusBadge>}</div><p className="mt-2 max-w-xl text-sm leading-6 text-black/50">{step.description}</p><div className="mt-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold text-black/55">{step.owner}</p><p className="mt-0.5 text-[11px] text-black/35">{step.date}</p></div>{step.status !== "upcoming" && <Button size="sm" variant="ghost">Open action <ChevronRight size={14}/></Button>}</div></div></Card></motion.div>)}</div><aside className="space-y-4"><Card className="p-6"><p className="text-xs font-bold uppercase tracking-[.14em] text-sage-500">Case summary</p><h3 className="mt-3 text-xl font-semibold">{demoCase.name}</h3><dl className="mt-5 space-y-3 text-sm">{[["Age","58"],["Province",demoCase.province],["Employer",demoCase.employer],["Marital status",demoCase.maritalStatus],["Date of death",demoCase.dateOfDeath]].map(([term,value])=><div key={term} className="flex justify-between gap-3"><dt className="text-black/40">{term}</dt><dd className="text-right font-medium">{value}</dd></div>)}</dl></Card><Card className="bg-coral-50 p-6 shadow-none"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} className="text-coral-500"/> Legacy AI insight</p><p className="mt-3 text-sm leading-6 text-black/50">Because John worked for Eskom, the family should ask HR for the retirement fund, group-life and final employment benefit process.</p><Button variant="outline" size="sm" className="mt-5">Ask Family Guide</Button></Card><p className="px-2 text-[10px] leading-4 text-black/35">All timelines and institutional steps are demonstration guidance and must be verified with the relevant institution.</p></aside></div></div>; }
+const completed = journeySteps.filter((s) => s.status === "complete").length;
+const inProgress = journeySteps.filter((s) => s.status === "current").length;
+const progress = Math.round((completed / journeySteps.length) * 100);
+
+const statusLabel: Record<JourneyStatus, string> = {
+  complete: "Complete",
+  current: "In progress",
+  upcoming: "Ahead",
+};
+
+/** A stage-specific nudge. The value here is telling families what can run in parallel. */
+function guideTip(index: number) {
+  if (index === 4) return "This is the longest stage in the whole journey. Starting it early is the single biggest time-saver available to you.";
+  if (index === 7) return "A conveyancer is legally required here — but only here. Everything before this you can do yourself.";
+  return "Stages 5 and 6 can run at the same time — you don't have to wait for the Master before contacting the retirement fund.";
+}
+
+export function JourneyPage() {
+  const [selected, setSelected] = useState(journeySteps.findIndex((s) => s.status === "current"));
+  const stage = journeySteps[selected];
+
+  return (
+    <div className="page-shell py-12 sm:py-16">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge tone="neutral">{demoCase.caseReference}</StatusBadge>
+        <StatusBadge tone="neutral">Prototype case</StatusBadge>
+      </div>
+
+      <div className="mt-5">
+        <PageHeading
+          eyebrow={`${demoCase.name} · Recovery journey`}
+          title="One clear path through everything that comes next."
+          description="Nine stages, from registering the death to final distribution. Always honest about what's waiting on you, and what's waiting on someone else."
+        />
+      </div>
+
+      <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_21rem]">
+        <div>
+          {/* Overall progress */}
+          <Card className="p-6">
+            <p className="eyebrow">Overall progress</p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-3">
+              <span className="record font-display text-4xl font-semibold">{progress}%</span>
+              <span className="text-sm text-black/50">
+                {completed} complete · {inProgress} in progress · {journeySteps.length - completed - inProgress} ahead
+              </span>
+            </div>
+            <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]">
+              <motion.div
+                className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400"
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+          </Card>
+
+          {/* Timeline */}
+          <div className="mt-6 space-y-0">
+            {journeySteps.map((step, index) => (
+              <motion.div
+                key={step.title}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="grid grid-cols-[2.75rem_1fr] gap-5"
+              >
+                {/* Rail: node + connecting line */}
+                <div className="relative flex justify-center">
+                  {index < journeySteps.length - 1 && (
+                    <span
+                      className={cn(
+                        "absolute bottom-0 top-11 w-0.5",
+                        step.status === "complete" ? "bg-fynbos-500" : "bg-black/10",
+                      )}
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "relative z-10 grid size-11 place-items-center rounded-full border-2 transition-all duration-200",
+                      step.status === "complete" && "border-fynbos-500 bg-fynbos-500 text-white",
+                      step.status === "current" && "border-ember-500 bg-ember-50 text-ember-500 ring-4 ring-ember-50",
+                      step.status === "upcoming" && "border-black/10 bg-white text-black/30",
+                    )}
+                  >
+                    {step.status === "complete" ? (
+                      <Check size={17} />
+                    ) : step.status === "current" ? (
+                      <Clock size={17} />
+                    ) : (
+                      <span className="record text-xs">{index + 1}</span>
+                    )}
+                  </span>
+                </div>
+
+                {/* Stage card */}
+                <button
+                  onClick={() => setSelected(index)}
+                  aria-current={selected === index ? "step" : undefined}
+                  className={cn(
+                    "mb-4 w-full rounded-4xl border p-5 text-left transition-all duration-200 ease-settle sm:p-6",
+                    "hover:-translate-y-0.5 hover:border-harbor-400 hover:shadow-lift",
+                    selected === index ? "border-harbor-600 shadow-lift" : "border-black/[.07]",
+                    step.status === "upcoming" ? "bg-transparent" : "bg-white shadow-card",
+                  )}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className={cn("font-display text-lg font-semibold", step.status === "upcoming" && "text-black/45")}>
+                        {step.title}
+                      </h2>
+                      <p className="record mt-1 text-[11px] text-black/40">{step.owner}</p>
+                    </div>
+                    <StatusBadge tone={step.status === "complete" ? "fynbos" : step.status === "current" ? "coral" : "neutral"}>
+                      {statusLabel[step.status]}
+                    </StatusBadge>
+                  </div>
+
+                  <p className="mt-3 max-w-xl text-sm leading-6 text-black/50">{step.description}</p>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-black/40">
+                    <span className="flex items-center gap-1.5"><Clock size={13} /> {step.date}</span>
+                    <span className="flex items-center gap-1.5"><FileText size={13} /> {step.documents.length} documents</span>
+                  </div>
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Stage detail — the panel that answers "what does this need of me?" */}
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <Card className="p-6">
+            <p className="eyebrow">Stage {selected + 1} of {journeySteps.length}</p>
+            <h3 className="mt-2 font-display text-lg font-semibold">{stage.title}</h3>
+            <p className="record mt-1 text-[11px] text-black/40">{stage.owner}</p>
+
+            <div className="mt-4 flex justify-between gap-3 border-t border-black/[.06] pt-4 text-sm">
+              <span className="text-black/40">Typical duration</span>
+              <span className="record font-medium">{stage.date}</span>
+            </div>
+
+            <p className="eyebrow mt-5 text-black/35">Required documents</p>
+            <ul className="mt-2.5 space-y-2">
+              {stage.documents.map((doc) => (
+                <li key={doc} className="flex gap-2.5 text-sm leading-5 text-black/55">
+                  <FileText size={14} className="mt-0.5 shrink-0 text-black/30" /> {doc}
+                </li>
+              ))}
+            </ul>
+
+            <p className="eyebrow mt-5 text-black/35">What happens next</p>
+            <p className="mt-2 text-sm leading-6 text-black/55">{stage.nextStep}</p>
+
+            <Button size="sm" className="mt-5 w-full">Ask the Guide about this stage</Button>
+          </Card>
+
+          <Card className="bg-ember-50 p-5 shadow-none">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles size={15} className="text-ember-500" /> Guide tip
+            </p>
+            <p className="mt-2.5 text-sm leading-6 text-black/55">{guideTip(selected)}</p>
+          </Card>
+
+          <p className="px-2 text-[10px] leading-4 text-black/35">
+            All timelines and institutional steps are demonstration guidance and must be verified with the relevant institution.
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}
