@@ -1,10 +1,23 @@
 # LegacyHub
 
-A premium AI-powered guidance platform that helps South African families organise everything that comes after the death of a loved one. This prototype uses one consistent demonstration case and mock institutional data throughout.
+A premium AI-powered guidance platform that helps South African families organise everything that comes after the death of a loved one.
+
+The MVP supports Supabase authentication, protected account routes, recovery-journey creation, South African ID validation, database-backed journey stages, task management, family-member management, profile updates, data export and journey deletion. Signed-out visitors receive a clearly labelled, non-writing demo experience.
 
 ## Stack
 
 React, Vite, TypeScript, Tailwind CSS, shadcn/ui conventions, Framer Motion, React Router, Recharts, Radix UI and Lucide Icons.
+
+## Configuration
+
+Copy `.env.example` to `.env.local` and supply the existing Supabase project's URL and publishable key:
+
+```bash
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_PUBLISHABLE_KEY=...
+```
+
+Never expose a Supabase service-role key in the frontend. Database access is controlled by Row-Level Security.
 
 ## Development
 
@@ -19,3 +32,12 @@ npm run dev
 npm run lint
 npm run build
 ```
+
+## MVP behaviour
+
+- Sessions persist through Supabase Auth and are restored without flashing protected content.
+- `/profile` redirects signed-out visitors to sign-in and returns them after authentication.
+- Journey form drafts survive the authentication redirect in session storage.
+- Signed-in users read and write `journeys`, `journey_stages`, `tasks`, `profiles`, and `family_members` through Supabase.
+- Demo mode never writes demonstration records to Supabase.
+- Institutional timelines and Family Guide answers remain demonstration guidance, not live integrations or professional advice.
