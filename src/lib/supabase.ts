@@ -1,0 +1,70 @@
+import { createClient } from "@supabase/supabase-js";
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+
+/**
+ * The app is designed to run without a backend: signed-out visitors browse a
+ * demo journey. So a missing config is a degraded mode, not a crash — the
+ * landing page and demo still work, only sign-in is unavailable.
+ */
+export const isSupabaseConfigured = Boolean(url && key);
+
+if (!isSupabaseConfigured && import.meta.env.DEV) {
+  console.warn(
+    "Supabase env vars are missing — running in demo-only mode. " +
+      "Copy .env.example to .env.local to enable accounts.",
+  );
+}
+
+export const supabase = isSupabaseConfigured
+  ? createClient(url!, key!, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    })
+  : null;
+
+/* ---------- Row types ---------- */
+
+export type StageStatus = "complete" | "current" | "upcoming";
+
+export type JourneyRow = {
+  id: string;
+  owner_id: string;
+  deceased_name: string;
+  deceased_id_number: string;
+  date_of_birth: string | null;
+  province: string;
+  date_of_death: string;
+  relationship: string;
+  status: "active" | "archived" | "completed";
+  created_at: string;
+};
+
+export type StageRow = {
+  id: string;
+  journey_id: string;
+  position: number;
+  title: string;
+  owner: string;
+  description: string | null;
+  duration: string | null;
+  next_step: string | null;
+  documents: string[];
+  status: StageStatus;
+  completed_at: string | null;
+};
+
+/** Postgres errors are precise but not kind. Translate the ones users can hit. */
+export function friendlyError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login credentials")) return "That email and password don't match. Please try again.";
+  if (m.includes("user already registered")) return "There's already an account with that email. Try signing in instead.";
+  if (m.includes("email not confirmed")) return "Please confirm your email address first — check your inbox.";
+  if (m.includes("password should be at least")) return "Your password needs to be at least 6 characters.";
+  if (m.includes("deceased_id_number")) return "That ID number isn't in the expected 13-digit format.";
+  if (m.includes("death_after_birth")) return "The date of death is before the date of birth in that ID number.";
+  if (m.includes("death_not_future")) return "The date of death can't be in the future.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a moment and try again.";
+  if (m.includes("failed to fetch")) return "We couldn't reach the server. Check your connection and try again.";
+  return message;
+}

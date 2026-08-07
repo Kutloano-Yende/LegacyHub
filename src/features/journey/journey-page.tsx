@@ -1,16 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Clock, FileText, Sparkles } from "lucide-react";
 import { PageHeading } from "@/components/shared/page-heading";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { demoCase, journeySteps, type JourneyStatus } from "@/data/mock";
+import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
+import { type JourneyStatus } from "@/data/mock";
+import { useJourney } from "@/lib/use-journey";
+import { DemoBanner } from "@/components/shared/demo-banner";
 import { cn } from "@/lib/utils";
-
-const completed = journeySteps.filter((s) => s.status === "complete").length;
-const inProgress = journeySteps.filter((s) => s.status === "current").length;
-const progress = Math.round((completed / journeySteps.length) * 100);
 
 const statusLabel: Record<JourneyStatus, string> = {
   complete: "Complete",
@@ -26,23 +25,39 @@ function guideTip(index: number) {
 }
 
 export function JourneyPage() {
-  const [selected, setSelected] = useState(journeySteps.findIndex((s) => s.status === "current"));
+  const { name, reference, steps: journeySteps, isDemo, loading } = useJourney();
+  const currentIndex = journeySteps.findIndex((s) => s.status === "current");
+  const [selected, setSelected] = useState(0);
+
+  // Land on the stage that needs attention once the data arrives.
+  useEffect(() => {
+    if (currentIndex >= 0) setSelected(currentIndex);
+  }, [currentIndex]);
+
+  const completed = journeySteps.filter((s) => s.status === "complete").length;
+  const inProgress = journeySteps.filter((s) => s.status === "current").length;
+  const progress = journeySteps.length ? Math.round((completed / journeySteps.length) * 100) : 0;
   const stage = journeySteps[selected];
+
+  if (loading || !stage) {
+    return <div className="page-shell py-16"><LoadingSkeleton /></div>;
+  }
 
   return (
     <div className="page-shell py-12 sm:py-16">
       <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone="neutral">{demoCase.caseReference}</StatusBadge>
-        <StatusBadge tone="neutral">Prototype case</StatusBadge>
+        <StatusBadge tone="neutral">{reference}</StatusBadge>
       </div>
 
       <div className="mt-5">
         <PageHeading
-          eyebrow={`${demoCase.name} · Recovery journey`}
+          eyebrow={`${name} · Recovery journey`}
           title="One clear path through everything that comes next."
           description="Nine stages, from registering the death to final distribution. Always honest about what's waiting on you, and what's waiting on someone else."
         />
       </div>
+
+      {isDemo && <DemoBanner className="mt-8" />}
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_21rem]">
         <div>

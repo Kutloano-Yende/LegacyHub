@@ -1,5 +1,3 @@
-import { BadgeCent, Building2, FileBadge, Landmark, ShieldCheck, WalletCards } from "lucide-react";
-
 export const demoCase = {
   name: "John Mokoena",
   age: 58,
@@ -95,29 +93,80 @@ export const journeySteps: JourneyStep[] = [
   },
 ];
 
-export const resources = [
-  { icon: FileBadge, category: "Home Affairs", title: "Registering a death in South Africa", time: "7 min guide", tone: "bg-[#e8eef8] text-[#4a6485]" },
-  { icon: Landmark, category: "Estate administration", title: "Reporting an estate to the Master’s Office", time: "10 min guide", tone: "bg-coral-50 text-coral-500" },
-  { icon: BadgeCent, category: "Retirement benefits", title: "Finding pension and employer-linked benefits", time: "8 min guide", tone: "bg-sage-100 text-sage-600" },
-  { icon: ShieldCheck, category: "Insurance", title: "Documents insurers commonly request", time: "6 min guide", tone: "bg-[#f4ecdf] text-[#8a6c44]" },
-  { icon: WalletCards, category: "Banking & tax", title: "Informing banks and understanding SARS steps", time: "9 min guide", tone: "bg-[#ede8f7] text-[#725f94]" },
-  { icon: Building2, category: "Property", title: "What happens to property after death", time: "11 min guide", tone: "bg-[#e5f2f0] text-[#4e7a74]" },
+export type ResourceGroup = "Government" | "Financial" | "Legal";
+
+export type Resource = {
+  name: string;
+  group: ResourceGroup;
+  blurb: string;
+  documents: string[];
+  time: string;
+  nextStep: string;
+};
+
+/** Grouped by type, not alphabetically — families think in "who do I still owe a call to". */
+export const resources: Resource[] = [
+  {
+    name: "Department of Home Affairs", group: "Government",
+    blurb: "Registers the death and issues both the abridged and unabridged death certificates. Everything downstream depends on this.",
+    documents: ["DHA-1663 notification of death", "ID of the deceased", "ID of the informant"],
+    time: "Same day (abridged) · 6–8 weeks (unabridged)",
+    nextStep: "Order at least six certified copies — most institutions keep one and won't return it.",
+  },
+  {
+    name: "Master of the High Court", group: "Government",
+    blurb: "Appoints the executor and oversees the estate. Issues Letters of Executorship, or Letters of Authority for estates under R250,000.",
+    documents: ["J294 death notice", "Original will", "Inventory of assets (J243)", "Acceptance of trust (J190)"],
+    time: "~21 working days to appointment",
+    nextStep: "Go to the office in the province where the deceased lived, not where you live.",
+  },
+  {
+    name: "SARS", group: "Government",
+    blurb: "The estate needs a final tax return, and the deceased's tax affairs must be settled before the estate can be closed.",
+    documents: ["Tax number", "Letters of Executorship", "Last return submitted"],
+    time: "2–6 months",
+    nextStep: "Register the estate as a separate taxpayer once you have Letters of Executorship.",
+  },
+  {
+    name: "Banks", group: "Financial",
+    blurb: "Accounts are frozen on notification. The executor opens a dedicated estate late account for all estate money.",
+    documents: ["Death certificate", "Letters of Executorship", "Executor ID"],
+    time: "1–3 weeks",
+    nextStep: "Ask specifically about credit life cover on any bond or vehicle finance — it often settles the debt.",
+  },
+  {
+    name: "Retirement funds", group: "Financial",
+    blurb: "Distributed under Section 37C of the Pension Funds Act. Trustees decide the split between dependants — the will does not govern this.",
+    documents: ["Fund membership number", "Death certificate", "Dependant declaration", "IDs of all dependants"],
+    time: "4–6 months",
+    nextStep: "Notify the fund immediately. This is the longest clock in the whole journey.",
+  },
+  {
+    name: "Insurers & FSCA", group: "Financial",
+    blurb: "Life, funeral and credit life policies. The FSCA's unclaimed benefits search can find policies the family doesn't know about.",
+    documents: ["Policy schedules", "Death certificate", "Beneficiary IDs", "Claim forms"],
+    time: "48 hours (funeral) · 2–8 weeks (life)",
+    nextStep: "Run an FSCA unclaimed benefits search — it is free and frequently finds forgotten cover.",
+  },
+  {
+    name: "Deeds Office", group: "Legal",
+    blurb: "Transfers fixed property to the heirs once the liquidation and distribution account is approved.",
+    documents: ["Title deed", "Rates clearance certificate", "Approved L&D account", "Transfer duty exemption"],
+    time: "3–4 months",
+    nextStep: "Appoint a conveyancer — this is the one stage that legally requires a professional.",
+  },
+  {
+    name: "Legal Aid South Africa", group: "Legal",
+    blurb: "Free legal assistance for families who qualify on means, including help with contested estates and disputed wills.",
+    documents: ["Proof of income", "Death certificate", "ID"],
+    time: "Varies by office",
+    nextStep: "Check the means test before booking — the threshold changes annually.",
+  },
 ];
 
-export const progressData = [
-  { day: "2 Aug", progress: 10 }, { day: "3 Aug", progress: 24 }, { day: "4 Aug", progress: 31 },
-  { day: "5 Aug", progress: 48 }, { day: "6 Aug", progress: 55 }, { day: "7 Aug", progress: 68 },
-];
-
-export const caseAreas = [
-  { label: "Estate", detail: "Reporting in preparation", value: 42, tone: "coral" },
-  { label: "Benefits", detail: "3 potential sources identified", value: 60, tone: "sage" },
-  { label: "Insurance", detail: "2 policies to verify", value: 35, tone: "neutral" },
-  { label: "Property", detail: "1 Gauteng property recorded", value: 18, tone: "neutral" },
-] as const;
 
 export const recentActivity = [
   { title: "Death certificate added", source: "Document vault", time: "Today, 09:42" },
-  { title: "Eskom identified as employer", source: "Family intake", time: "Yesterday, 16:18" },
-  { title: "Estate document checklist created", source: "Legacy AI", time: "Yesterday, 16:20" },
+  { title: "J294 death notice drafted", source: "Family Guide", time: "Yesterday, 16:20" },
+  { title: "Aisha Khan invited as attorney", source: "Family circle", time: "Yesterday, 11:05" },
 ];
