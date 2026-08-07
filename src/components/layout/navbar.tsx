@@ -112,7 +112,7 @@ export function Navbar() {
             ),
           )}
           {user ? (
-            <Button className="mt-2 w-full" variant="outline" onClick={handleSignOut}>Sign out</Button>
+            <><Link to="/profile" className="block rounded-xl px-4 py-3 text-sm font-medium">Profile</Link><Button className="mt-2 w-full" variant="outline" onClick={handleSignOut}>Sign out</Button></>
           ) : (
             <Button className="mt-2 w-full" asChild><Link to="/start">Start a Journey</Link></Button>
           )}

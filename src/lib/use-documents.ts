@@ -65,8 +65,8 @@ export function useDocuments(journeyId: string | null, isDemo: boolean) {
     }
     const uploaded = (data as DocumentRow[] | null)?.map(toDocument) ?? [];
     const missing = demoDocuments
-      .filter((required) => required.status === "missing" && !uploaded.some((document) => document.name.toLowerCase() === required.name.toLowerCase()))
-      .map((document) => ({ ...document, id: `required-${document.id}`, isDemo: false }));
+      .filter((required) => !uploaded.some((document) => document.name.toLowerCase() === required.name.toLowerCase()))
+      .map((document) => ({ ...document, id: `required-${document.id}`, status: "missing" as const, mimeType: undefined, sizeBytes: undefined, createdAt: undefined, isDemo: false }));
     setDocuments([...uploaded, ...missing]);
     setError(null);
   }, [isDemo, journeyId, user]);

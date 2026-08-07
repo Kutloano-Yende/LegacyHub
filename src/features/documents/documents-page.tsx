@@ -17,7 +17,7 @@ const categories: DocumentCategory[] = ["Identity", "Estate", "Benefits", "Insur
 
 function formatSize(size?: number) {
   if (!size) return "Size unavailable";
-  return size > 1_000_000 ? `${(size / 1_000_000).toFixed(1)} MB` : `${Math.round(size / 1_000)} KB`;
+  return size > 1_000_000 ? `${(size / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1_000))} KB`;
 }
 
 export function DocumentsPage() {
@@ -77,7 +77,7 @@ export function DocumentsPage() {
           <select id="document-category" value={category} onChange={(event) => setCategory(event.target.value as DocumentCategory)} className="h-11 rounded-2xl border border-black/10 bg-white px-4 text-sm outline-none focus:border-harbor-400 focus:ring-4 focus:ring-harbor-50">
             {categories.map((item) => <option key={item}>{item}</option>)}
           </select>
-          <input ref={inputRef} id="document-upload" type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" onChange={chooseFile} />
+          <input ref={inputRef} id="document-upload" type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" aria-hidden="true" tabIndex={-1} onChange={chooseFile} />
           <Button onClick={() => beginUpload()} disabled={busy}>{busy ? <LoaderCircle className="animate-spin" size={16}/> : <FileUp size={16}/>} {busy ? "Securing file…" : "Upload document"}</Button>
         </div>
       </div>

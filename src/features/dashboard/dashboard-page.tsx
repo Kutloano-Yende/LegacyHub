@@ -38,7 +38,8 @@ export function DashboardPage() {
   const doneTasks = tasks.filter((task) => task.done).length;
   const progressUnits = journey.steps.length + tasks.length;
   const progress = progressUnits ? Math.round(((completed + doneTasks) / progressUnits) * 100) : 0;
-  const currentIndex = Math.max(0, journey.steps.findIndex((step) => step.status === "current"));
+  const foundCurrentIndex = journey.steps.findIndex((step) => step.status === "current");
+  const currentIndex = foundCurrentIndex >= 0 ? foundCurrentIndex : Math.max(0, journey.steps.length - 1);
   const current = journey.steps[currentIndex];
   const caseMeta = useMemo(() => `${journey.province} · ${journey.relationship} · Died ${journey.dateOfDeath}`, [journey]);
   const stageData = useMemo(() => journey.steps.map((step, index) => ({

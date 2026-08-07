@@ -61,16 +61,16 @@ export function LandingPage() {
               <ShieldCheck size={14} /> Built for South African families
             </span>
             <h1 className="mt-6 text-balance text-5xl font-semibold leading-[1.03] sm:text-6xl lg:text-[4.4rem]">
-              The paperwork can wait a minute.{" "}
-              <span className="font-display italic text-harbor-600">You go first.</span>
+              One guided journey through{" "}
+              <span className="font-display italic text-harbor-600">everything after loss.</span>
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-8 text-black/55">
-              Home Affairs, the Master's Office, banks, insurers, funds, the deeds office. LegacyHub turns all of it
-              into one calm, guided journey — so you always know what's next, what it needs, and how long it takes.
+              LegacyHub helps South African families navigate funeral arrangements, estate administration, retirement
+              benefits, insurance, banking, property and legal documents — securely organised with AI guidance.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Button size="lg" asChild><Link to="/start">Start a Journey <ArrowRight size={17} /></Link></Button>
-              <Button size="lg" variant="outline" asChild><Link to="/dashboard">See a live journey</Link></Button>
+              <Button size="lg" asChild><Link to="/start">Start Recovery Case <ArrowRight size={17} /></Link></Button>
+              <Button size="lg" variant="outline" asChild><a href="#how">See How It Works</a></Button>
             </div>
             <p className="record mt-5 text-[11px] text-black/40">Free to use · POPIA-compliant · No card required</p>
           </motion.div>

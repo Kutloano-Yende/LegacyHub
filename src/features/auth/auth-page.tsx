@@ -82,6 +82,7 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
   function beginDemo() {
     if (demoStep !== null) return;
     setFormError("");
+    ["legacyhub-demo-stage-statuses", "legacyhub-demo-documents", "legacyhub-demo-family", "legacyhub-guide-demo", "legacyhub-reminders-demo"].forEach((key) => window.localStorage.removeItem(key));
     setDemoStep(0);
     demoSteps.slice(1).forEach((_, index) => {
       demoTimers.current.push(window.setTimeout(() => setDemoStep(index + 1), (index + 1) * 730));

@@ -2,7 +2,7 @@
 
 A premium AI-powered guidance platform that helps South African families organise everything that comes after the death of a loved one.
 
-The MVP supports Supabase authentication, protected account routes, recovery-journey creation, South African ID validation, database-backed journey stages, task management, family-member management, profile updates, data export and journey deletion. Signed-out visitors receive a clearly labelled, non-writing demo experience.
+The MVP supports Supabase authentication, protected account routes, recovery-journey CRUD, South African ID validation, database-backed journey stages and tasks, family-member management, profile updates, a secure document vault, benefit discovery, saved Family Guide history, personalised recovery plans, reminders, data export and journey deletion. Signed-out visitors receive a clearly labelled, non-writing demo experience.
 
 ## Stack
 
@@ -69,6 +69,8 @@ npm run build
 - Sessions persist through Supabase Auth and are restored without flashing protected content.
 - `/profile` redirects signed-out visitors to sign-in and returns them after authentication.
 - Journey form drafts survive the authentication redirect in session storage.
-- Signed-in users read and write `journeys`, `journey_stages`, `tasks`, `profiles`, and `family_members` through Supabase.
+- Signed-in users read and write `journeys`, `journey_stages`, `tasks`, `profiles`, `family_members`, `documents`, and `guide_messages` through Supabase and RLS.
+- Private documents are stored in the `journey-documents` bucket, limited to PDF/JPG/PNG files up to 10 MB, and previewed with short-lived signed URLs.
+- Benefit matches and institutional eligibility notes are explicitly labelled as demonstration guidance rather than live integrations.
 - Demo mode never writes demonstration records to Supabase.
 - Institutional timelines and Family Guide answers remain demonstration guidance, not live integrations or professional advice.

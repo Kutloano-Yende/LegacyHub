@@ -136,23 +136,17 @@ export function useJourney(requestedId?: string | null): JourneyView {
       return null;
     }
     if (!supabase || !user) return "Sign in to update journey stages.";
+    const client = supabase;
     const index = view.steps.findIndex((step) => step.id === stageId);
     if (index < 0) return "We couldn't find that stage.";
-    const completeIds = view.steps.slice(0, status === "complete" ? index + 1 : index).map((step) => step.id).filter((id): id is string => Boolean(id));
-    const currentId = status === "complete" ? view.steps[index + 1]?.id : stageId;
-    const upcomingIds = view.steps.slice(status === "complete" ? index + 2 : index + 1).map((step) => step.id).filter((id): id is string => Boolean(id));
-    if (completeIds.length) {
-      const { error } = await supabase.from("journey_stages").update({ status: "complete", completed_at: new Date().toISOString() }).in("id", completeIds);
-      if (error) return friendlyError(error.message);
-    }
-    if (currentId) {
-      const { error } = await supabase.from("journey_stages").update({ status: "current", completed_at: null }).eq("id", currentId);
-      if (error) return friendlyError(error.message);
-    }
-    if (upcomingIds.length) {
-      const { error } = await supabase.from("journey_stages").update({ status: "upcoming", completed_at: null }).in("id", upcomingIds);
-      if (error) return friendlyError(error.message);
-    }
+    const currentIndex = status === "complete" ? Math.min(index + 1, view.steps.length - 1) : index;
+    const results = await Promise.all(view.steps.map((step, stepIndex) => {
+      if (!step.id) return Promise.resolve({ error: null });
+      const nextStatus: JourneyStatus = stepIndex < currentIndex ? "complete" : stepIndex === currentIndex ? (currentIndex === view.steps.length - 1 && status === "complete" ? "complete" : "current") : "upcoming";
+      return client.from("journey_stages").update({ status: nextStatus, completed_at: nextStatus === "complete" ? new Date().toISOString() : null }).eq("id", step.id);
+    }));
+    const failed = results.find((result) => result.error)?.error;
+    if (failed) return friendlyError(failed.message);
     await load();
     return null;
   }, [load, user, view.isDemo, view.steps]);
