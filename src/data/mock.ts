@@ -12,6 +12,7 @@ export const demoCase = {
 export type JourneyStatus = "complete" | "current" | "upcoming";
 
 export type JourneyStep = {
+  id?: string;
   title: string;
   description: string;
   status: JourneyStatus;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Clock, FileText, Sparkles } from "lucide-react";
+import { AlertCircle, Check, Clock, FileText, RotateCcw, Sparkles } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { PageHeading } from "@/components/shared/page-heading";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Card } from "@/components/ui/card";
@@ -25,9 +26,12 @@ function guideTip(index: number) {
 }
 
 export function JourneyPage() {
-  const { name, reference, steps: journeySteps, isDemo, loading } = useJourney();
+  const [params] = useSearchParams();
+  const { name, reference, steps: journeySteps, isDemo, loading, error, setStageStatus } = useJourney(params.get("id"));
   const currentIndex = journeySteps.findIndex((s) => s.status === "current");
   const [selected, setSelected] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Land on the stage that needs attention once the data arrives.
   useEffect(() => {
@@ -38,6 +42,15 @@ export function JourneyPage() {
   const inProgress = journeySteps.filter((s) => s.status === "current").length;
   const progress = journeySteps.length ? Math.round((completed / journeySteps.length) * 100) : 0;
   const stage = journeySteps[selected];
+
+  async function changeStageStatus() {
+    if (!stage.id || isDemo) return;
+    setSaving(true);
+    setActionError(null);
+    const result = await setStageStatus(stage.id, stage.status === "complete" ? "current" : "complete");
+    setSaving(false);
+    setActionError(result);
+  }
 
   if (loading || !stage) {
     return <div className="page-shell py-16"><LoadingSkeleton /></div>;
@@ -58,6 +71,11 @@ export function JourneyPage() {
       </div>
 
       {isDemo && <DemoBanner className="mt-8" />}
+      {error && (
+        <p role="alert" className="mt-6 flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#9c4a43]">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" /> {error} Showing the example journey instead.
+        </p>
+      )}
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_21rem]">
         <div>
@@ -177,7 +195,14 @@ export function JourneyPage() {
             <p className="eyebrow mt-5 text-black/35">What happens next</p>
             <p className="mt-2 text-sm leading-6 text-black/55">{stage.nextStep}</p>
 
-            <Button size="sm" className="mt-5 w-full">Ask the Guide about this stage</Button>
+            {!isDemo && stage.id && (
+              <Button size="sm" variant={stage.status === "complete" ? "outline" : "default"} className="mt-5 w-full" onClick={changeStageStatus} disabled={saving}>
+                {stage.status === "complete" && <RotateCcw size={14} />}
+                {saving ? "Saving…" : stage.status === "complete" ? "Reopen this stage" : "Mark stage complete"}
+              </Button>
+            )}
+            {actionError && <p role="alert" className="mt-3 text-xs leading-5 text-[#b5544a]">{actionError}</p>}
+            <Button size="sm" variant="ghost" className="mt-2 w-full" asChild><Link to="/guide">Ask the Guide about this stage</Link></Button>
           </Card>
 
           <Card className="bg-ember-50 p-5 shadow-none">

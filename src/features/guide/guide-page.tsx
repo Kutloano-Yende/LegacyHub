@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, LockKeyhole, MessageCircleHeart, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { demoCase, journeySteps } from "@/data/mock";
+import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
+import { journeySteps as demoSteps, type JourneyStep } from "@/data/mock";
+import { useJourney } from "@/lib/use-journey";
 
 type Message = { role: "guide" | "user"; text: string };
-
-const current = journeySteps.find((s) => s.status === "current")!;
 
 const suggestions = [
   "Do we need a lawyer for the Master's office?",
@@ -20,7 +20,7 @@ const suggestions = [
  * Scripted replies. The Guide is not wired to a model yet — these are keyed to
  * the suggested questions so the demo stays honest about what it knows.
  */
-const replies: { match: RegExp; text: string }[] = [
+function repliesFor(current: JourneyStep): { match: RegExp; text: string }[] { return [
   {
     match: /lawyer|attorney|conveyanc/i,
     text: "Not necessarily. Estates under R250,000 usually qualify for the simpler Letters of Authority route, which you can handle yourself at the Master's office. The one stage that does legally require a conveyancer is the property transfer at the Deeds Office — everything before that you can do as a family.",
@@ -37,22 +37,31 @@ const replies: { match: RegExp; text: string }[] = [
     match: /37c|section|pension|retirement/i,
     text: "Section 37C of the Pension Funds Act means the fund's trustees decide how a retirement benefit is split — not the will. They must trace everyone financially dependent on the deceased, which is why it takes months. Your job is to make sure the fund knows about every dependant, including any the family might not think to mention.",
   },
-];
-
-const fallback = `I can help with anything on ${demoCase.name}'s journey — the documents each office wants, how long a stage usually takes, or what to do next. In this prototype I answer from a fixed script rather than a live model, so try one of the suggested questions for the fullest answer.`;
+]; }
 
 export function GuidePage() {
+  const journey = useJourney();
+  const current = journey.steps.find((step) => step.status === "current") ?? journey.steps[0] ?? demoSteps[0];
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "guide",
-      text: `I'm sorry for your loss. I can see you're on stage ${journeySteps.indexOf(current) + 1} of ${journeySteps.length} — ${current.title.toLowerCase()}. That one sits with the ${current.owner} and usually takes ${current.date}. Ask me anything, or pick a question below.`,
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [initialized, setInitialized] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const fallback = `I can help with anything on ${journey.name}'s journey — the documents each office wants, how long a stage usually takes, or what to do next. In this prototype I answer from a fixed script rather than a live model, so try one of the suggested questions for the fullest answer.`;
+
+  const introMessage = useCallback(() => {
+    const index = Math.max(0, journey.steps.findIndex((step) => step.id === current.id || step.title === current.title));
+    return `I'm sorry for your loss. I can see you're on stage ${index + 1} of ${journey.steps.length} — ${current.title.toLowerCase()}. That one sits with the ${current.owner} and usually takes ${current.date}. Ask me anything, or pick a question below.`;
+  }, [current, journey.steps]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, thinking]);
+  useEffect(() => {
+    if (journey.loading || initialized) return;
+    setMessages([{ role: "guide", text: introMessage() }]);
+    setInitialized(true);
+  }, [initialized, introMessage, journey.loading]);
+
+  if (journey.loading) return <div className="page-shell py-16"><LoadingSkeleton /></div>;
 
   function send(text = input) {
     const q = text.trim();
@@ -62,10 +71,16 @@ export function GuidePage() {
     setThinking(true);
     // A short pause reads as considering rather than querying.
     window.setTimeout(() => {
-      const hit = replies.find((r) => r.match.test(q));
+      const hit = repliesFor(current).find((r) => r.match.test(q));
       setMessages((m) => [...m, { role: "guide", text: hit ? hit.text : fallback }]);
       setThinking(false);
     }, 700);
+  }
+
+  function resetConversation() {
+    setInput("");
+    setThinking(false);
+    setMessages([{ role: "guide", text: introMessage() }]);
   }
 
   return (
@@ -84,11 +99,11 @@ export function GuidePage() {
                   <StatusBadge tone="neutral">Scripted</StatusBadge>
                 </div>
                 <p className="record flex items-center gap-1.5 truncate text-[10.5px] text-black/40">
-                  <span className="size-1.5 rounded-full bg-fynbos-500" /> Journey for {demoCase.name}
+                  <span className="size-1.5 rounded-full bg-fynbos-500" /> Journey for {journey.name}
                 </p>
               </div>
             </div>
-            <Button variant="ghost" size="icon" aria-label="New conversation"><Plus size={18} /></Button>
+            <Button variant="ghost" size="icon" aria-label="New conversation" onClick={resetConversation}><Plus size={18} /></Button>
           </header>
 
           <div className="border-b border-black/[.05] bg-cream/70 px-5 py-2.5 sm:px-7">
@@ -153,7 +168,7 @@ export function GuidePage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-                placeholder={`Ask about ${demoCase.name}'s estate, benefits or documents…`}
+                placeholder={`Ask about ${journey.name}'s estate, benefits or documents…`}
                 rows={1}
                 aria-label="Message the Family Guide"
                 className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none"

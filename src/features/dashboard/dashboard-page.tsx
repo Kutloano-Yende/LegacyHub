@@ -1,20 +1,16 @@
-import { useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import {
-  ArrowRight, Check, ChevronRight, Clock, FileUp, MessageCircleHeart,
-  Sparkles, UserPlus,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, Check, ChevronRight, Clock, FileUp, MessageCircleHeart, Plus, Sparkles, Trash2, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { demoCase, journeySteps, recentActivity } from "@/data/mock";
+import { DemoBanner } from "@/components/shared/demo-banner";
+import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
+import { recentActivity } from "@/data/mock";
+import { useJourney } from "@/lib/use-journey";
+import { useTasks, type JourneyTask } from "@/lib/use-tasks";
 import { cn } from "@/lib/utils";
-
-const completed = journeySteps.filter((s) => s.status === "complete").length;
-const progress = Math.round((completed / journeySteps.length) * 100);
-const currentIndex = journeySteps.findIndex((s) => s.status === "current");
-const current = journeySteps[currentIndex];
 
 const family = [
   { initials: "NM", name: "Naledi M.", role: "Executor", tone: "bg-harbor-600" },
@@ -23,193 +19,101 @@ const family = [
 ];
 
 const quickActions = [
-  { icon: FileUp, label: "Upload a document", to: "/journey" },
+  { icon: FileUp, label: "Review required documents", to: "/journey" },
   { icon: MessageCircleHeart, label: "Ask the Family Guide", to: "/guide" },
-  { icon: UserPlus, label: "Invite a family member", to: "/profile" },
-];
-
-const tasks = [
-  "Upload the certified ID copy for the Master's office",
-  "Confirm executor details with the attorney",
-  "Call the retirement fund for the membership number",
+  { icon: UserPlus, label: "Manage family access", to: "/profile" },
 ];
 
 export function DashboardPage() {
-  // Checklist state is local — this is a prototype, nothing persists yet.
-  const [done, setDone] = useState<Record<number, boolean>>({});
+  const journey = useJourney();
+  const { tasks, loading: tasksLoading, error: tasksError, add, toggle, remove } = useTasks(journey.journeyId, journey.isDemo);
+  const [taskLabel, setTaskLabel] = useState("");
+  const [taskBusy, setTaskBusy] = useState(false);
+  const [taskActionError, setTaskActionError] = useState<string | null>(null);
+
+  const completed = journey.steps.filter((step) => step.status === "complete").length;
+  const progress = journey.steps.length ? Math.round((completed / journey.steps.length) * 100) : 0;
+  const currentIndex = Math.max(0, journey.steps.findIndex((step) => step.status === "current"));
+  const current = journey.steps[currentIndex];
+  const caseMeta = useMemo(() => `${journey.province} · ${journey.relationship} · Died ${journey.dateOfDeath}`, [journey]);
+
+  async function addTask(event: FormEvent) {
+    event.preventDefault();
+    setTaskBusy(true);
+    setTaskActionError(null);
+    const error = await add(taskLabel);
+    setTaskBusy(false);
+    if (error) setTaskActionError(error);
+    else setTaskLabel("");
+  }
+
+  async function toggleTask(task: JourneyTask) {
+    const error = await toggle(task);
+    setTaskActionError(error);
+  }
+
+  async function removeTask(task: JourneyTask) {
+    const error = await remove(task);
+    setTaskActionError(error);
+  }
+
+  if (journey.loading || !current) return <div className="page-shell py-16"><LoadingSkeleton /></div>;
 
   return (
     <div className="page-shell py-10 sm:py-14">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="neutral">{demoCase.caseReference}</StatusBadge>
-            <StatusBadge tone="neutral">Prototype data</StatusBadge>
+            <StatusBadge tone="neutral">{journey.reference}</StatusBadge>
+            {journey.isDemo && <StatusBadge tone="neutral">Prototype data</StatusBadge>}
           </div>
-          <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">The estate of {demoCase.name}</h1>
-          <p className="record mt-3 text-[12px] text-black/45">
-            {demoCase.age} years · {demoCase.province} · {demoCase.maritalStatus} · Died {demoCase.dateOfDeath}
-          </p>
+          <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">The estate of {journey.name}</h1>
+          <p className="record mt-3 text-[12px] text-black/45">{caseMeta}</p>
         </div>
-        <Button variant="outline" asChild>
-          <Link to="/journey">Open full Journey <ArrowRight size={16} /></Link>
-        </Button>
+        <Button variant="outline" asChild><Link to={journey.journeyId ? `/journey?id=${journey.journeyId}` : "/journey"}>Open full Journey <ArrowRight size={16} /></Link></Button>
       </div>
 
-      {/* The Timeline owns the page; everything else supports it. */}
+      {journey.isDemo && <DemoBanner className="mt-8" />}
+      {journey.error && <p role="alert" className="mt-5 flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#9c4a43]"><AlertCircle size={16} className="mt-0.5 shrink-0" />{journey.error} Showing demonstration data instead.</p>}
+
       <div className="mt-10 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card className="h-fit p-6 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow">Journey progress</p>
-              <p className="record mt-2 font-display text-4xl font-semibold">{progress}%</p>
-              <p className="mt-1 text-sm text-black/50">
-                Stage {currentIndex + 1} of {journeySteps.length} · {completed} stages complete
-              </p>
-            </div>
+            <div><p className="eyebrow">Journey progress</p><p className="record mt-2 font-display text-4xl font-semibold">{progress}%</p><p className="mt-1 text-sm text-black/50">Stage {currentIndex + 1} of {journey.steps.length} · {completed} stages complete</p></div>
             <StatusBadge tone="coral">In progress</StatusBadge>
           </div>
-          <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400"
-              initial={{ width: 0 }} animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </div>
-
-          <div className="mt-7">
-            {journeySteps.map((step, i) => (
-              <motion.div
-                key={step.title}
-                initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.04, duration: 0.3 }}
-                className="grid grid-cols-[1.75rem_1fr] gap-4"
-              >
-                <div className="relative flex justify-center">
-                  {i < journeySteps.length - 1 && (
-                    <span className={cn("absolute bottom-0 top-7 w-0.5", step.status === "complete" ? "bg-fynbos-500" : "bg-black/[.08]")} />
-                  )}
-                  <span className={cn(
-                    "relative z-10 grid size-7 place-items-center rounded-full border-2",
-                    step.status === "complete" && "border-fynbos-500 bg-fynbos-500 text-white",
-                    step.status === "current" && "border-ember-500 bg-ember-50 text-ember-500 ring-4 ring-ember-50",
-                    step.status === "upcoming" && "border-black/10 bg-white",
-                  )}>
-                    {step.status === "complete" ? <Check size={13} />
-                      : step.status === "current" ? <Clock size={13} />
-                      : <span className="record text-[9px] text-black/30">{i + 1}</span>}
-                  </span>
-                </div>
-                <div className="pb-5">
-                  <p className={cn("text-sm font-semibold leading-6", step.status === "upcoming" && "text-black/40")}>{step.title}</p>
-                  <p className="record text-[10.5px] text-black/40">{step.owner} · {step.date}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]"><motion.div className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} /></div>
+          <div className="mt-7">{journey.steps.map((step, index) => (
+            <motion.div key={step.id ?? step.title} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.04, duration: 0.3 }} className="grid grid-cols-[1.75rem_1fr] gap-4">
+              <div className="relative flex justify-center">{index < journey.steps.length - 1 && <span className={cn("absolute bottom-0 top-7 w-0.5", step.status === "complete" ? "bg-fynbos-500" : "bg-black/[.08]")} />}<span className={cn("relative z-10 grid size-7 place-items-center rounded-full border-2", step.status === "complete" && "border-fynbos-500 bg-fynbos-500 text-white", step.status === "current" && "border-ember-500 bg-ember-50 text-ember-500 ring-4 ring-ember-50", step.status === "upcoming" && "border-black/10 bg-white")}>{step.status === "complete" ? <Check size={13} /> : step.status === "current" ? <Clock size={13} /> : <span className="record text-[9px] text-black/30">{index + 1}</span>}</span></div>
+              <div className="pb-5"><p className={cn("text-sm font-semibold leading-6", step.status === "upcoming" && "text-black/40")}>{step.title}</p><p className="record text-[10.5px] text-black/40">{step.owner} · {step.date}</p></div>
+            </motion.div>
+          ))}</div>
         </Card>
 
-        {/* Right column: one question per card. */}
         <div className="space-y-4">
-          <Card className="p-6">
-            <p className="eyebrow">Current stage</p>
-            <h2 className="mt-2 font-display text-xl font-semibold">{current.title}</h2>
-            <p className="record mt-1 text-[11px] text-black/40">{current.owner} · {current.date}</p>
-            <p className="mt-3 text-sm leading-6 text-black/50">{current.description}</p>
-            <Button size="sm" className="mt-5 w-full" asChild>
-              <Link to="/journey">Open this stage <ChevronRight size={14} /></Link>
-            </Button>
-          </Card>
+          <Card className="p-6"><p className="eyebrow">Current stage</p><h2 className="mt-2 font-display text-xl font-semibold">{current.title}</h2><p className="record mt-1 text-[11px] text-black/40">{current.owner} · {current.date}</p><p className="mt-3 text-sm leading-6 text-black/50">{current.description}</p><Button size="sm" className="mt-5 w-full" asChild><Link to={journey.journeyId ? `/journey?id=${journey.journeyId}` : "/journey"}>Open this stage <ChevronRight size={14} /></Link></Button></Card>
 
           <Card className="p-6">
-            <p className="eyebrow">Today</p>
-            <div className="mt-3 space-y-3">
-              {tasks.map((task, i) => (
-                <button
-                  key={task}
-                  onClick={() => setDone((d) => ({ ...d, [i]: !d[i] }))}
-                  className="flex w-full items-start gap-3 text-left"
-                  aria-pressed={!!done[i]}
-                >
-                  <span className={cn(
-                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors",
-                    done[i] ? "border-fynbos-500 bg-fynbos-500 text-white" : "border-black/15 bg-white",
-                  )}>
-                    {done[i] && <Check size={12} />}
-                  </span>
-                  <span className={cn("text-[13px] leading-6 transition-colors", done[i] ? "text-black/35 line-through" : "text-black/65")}>
-                    {task}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <div className="flex items-center justify-between"><p className="eyebrow">Tasks</p><StatusBadge tone="neutral">{tasks.filter((task) => task.done).length}/{tasks.length}</StatusBadge></div>
+            {tasksLoading ? <p role="status" className="mt-4 text-sm text-black/45">Loading tasks…</p> : (
+              <div className="mt-3 space-y-3">{tasks.map((task) => <div key={task.id} className="group flex items-start gap-3"><button onClick={() => void toggleTask(task)} className="flex min-w-0 flex-1 items-start gap-3 text-left" aria-pressed={task.done}><span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors", task.done ? "border-fynbos-500 bg-fynbos-500 text-white" : "border-black/15 bg-white")}>{task.done && <Check size={12} />}</span><span className={cn("text-[13px] leading-6 transition-colors", task.done ? "text-black/35 line-through" : "text-black/65")}>{task.label}</span></button><button onClick={() => void removeTask(task)} aria-label={`Delete ${task.label}`} className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg text-black/20 transition hover:bg-red-50 hover:text-[#b5544a]"><Trash2 size={13} /></button></div>)}</div>
+            )}
+            <form onSubmit={addTask} className="mt-4 flex gap-2"><label className="sr-only" htmlFor="new-task">New task</label><input id="new-task" value={taskLabel} onChange={(event) => setTaskLabel(event.target.value)} placeholder="Add a family task" maxLength={180} className="h-10 min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 text-[13px] outline-none focus:border-harbor-400 focus:ring-4 focus:ring-harbor-50"/><Button type="submit" size="icon" disabled={taskBusy || !taskLabel.trim()} aria-label="Add task"><Plus size={15}/></Button></form>
+            {(tasksError || taskActionError) && <p role="alert" className="mt-3 text-xs leading-5 text-[#b5544a]">{tasksError ?? taskActionError}</p>}
           </Card>
 
-          <Card className="bg-ember-50 p-6 shadow-none">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles size={15} className="text-ember-500" /> AI suggestion
-            </p>
-            <p className="mt-2.5 text-sm leading-6 text-black/60">
-              Estates under R250,000 can use the simpler Letters of Authority route — want me to check whether this
-              one qualifies?
-            </p>
-            <Button size="sm" variant="outline" className="mt-4" asChild>
-              <Link to="/guide">Ask the Guide</Link>
-            </Button>
-          </Card>
+          <Card className="bg-ember-50 p-6 shadow-none"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} className="text-ember-500" /> AI suggestion</p><p className="mt-2.5 text-sm leading-6 text-black/60">Estates under R250,000 can use the simpler Letters of Authority route — want me to check whether this one qualifies?</p><Button size="sm" variant="outline" className="mt-4" asChild><Link to="/guide">Ask the Guide</Link></Button></Card>
 
-          <Card className="p-6">
-            <p className="eyebrow">Quick actions</p>
-            <div className="mt-3 space-y-1">
-              {quickActions.map((a) => (
-                <Link key={a.label} to={a.to} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-[13px] font-medium text-black/65 transition hover:bg-harbor-50 hover:text-harbor-600">
-                  <a.icon size={16} className="text-black/35" /> {a.label}
-                </Link>
-              ))}
-            </div>
-          </Card>
+          <Card className="p-6"><p className="eyebrow">Quick actions</p><div className="mt-3 space-y-1">{quickActions.map((action) => <Link key={action.label} to={action.to} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-[13px] font-medium text-black/65 transition hover:bg-harbor-50 hover:text-harbor-600"><action.icon size={16} className="text-black/35" /> {action.label}</Link>)}</div></Card>
 
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <p className="eyebrow">Family circle</p>
-              <StatusBadge tone="neutral">{family.length}</StatusBadge>
-            </div>
-            <div className="mt-4 space-y-3">
-              {family.map((m) => (
-                <div key={m.initials} className="flex items-center gap-3">
-                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white", m.tone)}>{m.initials}</span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold">{m.name}</p>
-                    <p className="record text-[10px] text-black/40">{m.role}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <Card className="p-6"><div className="flex items-center justify-between"><p className="eyebrow">Family circle</p><StatusBadge tone="neutral">{family.length}</StatusBadge></div><div className="mt-4 space-y-3">{family.map((member) => <div key={member.initials} className="flex items-center gap-3"><span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white", member.tone)}>{member.initials}</span><div className="min-w-0"><p className="truncate text-[13px] font-semibold">{member.name}</p><p className="record text-[10px] text-black/40">{member.role}</p></div></div>)}</div></Card>
 
-          <Card className="p-6">
-            <p className="eyebrow">Recent activity</p>
-            <div className="mt-4 space-y-4">
-              {recentActivity.map((a, i) => (
-                <div key={a.title} className="relative flex gap-3">
-                  <span className="relative z-10 mt-1.5 size-1.5 shrink-0 rounded-full bg-harbor-400 ring-4 ring-harbor-50" />
-                  {i < recentActivity.length - 1 && <span className="absolute bottom-[-16px] left-[2.5px] top-4 w-px bg-black/[.07]" />}
-                  <div>
-                    <p className="text-[13px] font-medium leading-5">{a.title}</p>
-                    <p className="record mt-0.5 text-[10px] text-black/40">{a.source} · {a.time}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <Card className="p-6"><p className="eyebrow">Recent activity</p><div className="mt-4 space-y-4">{recentActivity.map((activity, index) => <div key={activity.title} className="relative flex gap-3"><span className="relative z-10 mt-1.5 size-1.5 shrink-0 rounded-full bg-harbor-400 ring-4 ring-harbor-50" />{index < recentActivity.length - 1 && <span className="absolute bottom-[-16px] left-[2.5px] top-4 w-px bg-black/[.07]" />}<div><p className="text-[13px] font-medium leading-5">{activity.title}</p><p className="record mt-0.5 text-[10px] text-black/40">{activity.source} · {activity.time}</p></div></div>)}</div></Card>
         </div>
       </div>
 
-      <p className="mt-6 text-[10px] leading-5 text-black/35">
-        Prototype notice: institutional statuses, benefit matches, dates and recommendations shown here are
-        demonstration data only. LegacyHub is not connected to Home Affairs, the Master's Office, SARS, financial
-        institutions or insurers.
-      </p>
+      <p className="mt-6 text-[10px] leading-5 text-black/35">Institutional statuses, benefit matches, dates and recommendations must be verified with the relevant institution. Demo mode never writes to Supabase.</p>
     </div>
   );
 }

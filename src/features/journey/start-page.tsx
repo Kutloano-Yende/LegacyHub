@@ -1,15 +1,16 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Info, Lock } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { supabase, friendlyError } from "@/lib/supabase";
 import { validateSaId, validateDateOfDeath, PROVINCES, RELATIONSHIPS } from "@/lib/sa-id";
 import { cn } from "@/lib/utils";
 
 type Field = "name" | "idNumber" | "province" | "dateOfDeath" | "relationship";
 type Errors = Partial<Record<Field, string>>;
+const DRAFT_KEY = "legacyhub-journey-draft";
 
 export function StartPage() {
   const { user, loading: authLoading } = useAuth();
@@ -31,9 +32,25 @@ export function StartPage() {
   const idResult = useMemo(() => (idNumber ? validateSaId(idNumber) : null), [idNumber]);
   const dob = idResult?.valid ? idResult.details.dateOfBirth : undefined;
 
+  useEffect(() => {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    try {
+      const draft = JSON.parse(raw) as Partial<Record<Field, string>>;
+      setName(draft.name ?? "");
+      setIdNumber(draft.idNumber ?? "");
+      setProvince(draft.province ?? "");
+      setDateOfDeath(draft.dateOfDeath ?? "");
+      setRelationship(draft.relationship ?? "");
+    } catch {
+      sessionStorage.removeItem(DRAFT_KEY);
+    }
+  }, []);
+
   function validate(): Errors {
     const e: Errors = {};
     if (name.trim().length < 2) e.name = "Enter their full name.";
+    else if (name.trim().length > 120) e.name = "Keep the name under 120 characters.";
     const id = validateSaId(idNumber);
     if (!id.valid) e.idNumber = id.error;
     if (!province) e.province = "Choose a province.";
@@ -55,7 +72,7 @@ export function StartPage() {
     }
 
     if (!user || !supabase) {
-      // Preserve what they typed by sending them to sign in and back.
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, idNumber, province, dateOfDeath, relationship }));
       navigate("/signup?next=/start");
       return;
     }
@@ -77,6 +94,7 @@ export function StartPage() {
     setBusy(false);
 
     if (error) { setFormError(friendlyError(error.message)); return; }
+    sessionStorage.removeItem(DRAFT_KEY);
     navigate(`/journey?id=${data.id}`);
   }
 
