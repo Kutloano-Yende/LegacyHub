@@ -14,6 +14,7 @@ const ResourcesPage = lazy(() => import("@/features/resources/resources-page").t
 const ProfilePage = lazy(() => import("@/features/profile/profile-page").then(m => ({ default: m.ProfilePage })));
 const DocumentsPage = lazy(() => import("@/features/documents/documents-page").then(m => ({ default: m.DocumentsPage })));
 const BenefitsPage = lazy(() => import("@/features/benefits/benefits-page").then(m => ({ default: m.BenefitsPage })));
+const InstitutionPage = lazy(() => import("@/features/institution/institution-page").then(m => ({ default: m.InstitutionPage })));
 const AuthPage = lazy(() => import("@/features/auth/auth-page").then(m => ({ default: m.AuthPage })));
 
 export default function App() {
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="benefits" element={<BenefitsPage />} />
             <Route path="resources" element={<ResourcesPage />} />
             <Route element={<ProtectedRoute />}>
+              <Route path="institution" element={<InstitutionPage />} />
               <Route path="profile" element={<ProfilePage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
