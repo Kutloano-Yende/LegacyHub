@@ -1,0 +1,2 @@
+import * as Progress from "@radix-ui/react-progress";
+export function ProgressTracker({ value, label }: { value: number; label?: string }) { return <div>{label && <div className="mb-2 flex justify-between text-sm"><span className="text-black/55">{label}</span><span className="font-semibold">{value}%</span></div>}<Progress.Root className="h-2.5 overflow-hidden rounded-full bg-black/[.06]" value={value}><Progress.Indicator className="h-full rounded-full bg-sage-500 transition-transform" style={{ transform: `translateX(-${100 - value}%)` }}/></Progress.Root></div>; }

@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-black/10; }
+  html { scroll-behavior: smooth; }
+  body { @apply m-0 bg-cream font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-display tracking-[-0.035em]; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  ::selection { @apply bg-sage-100 text-sage-900; }
+}
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .page-shell { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10; }
+  .noise { background-image: radial-gradient(rgba(38,58,48,.08) .7px, transparent .7px); background-size: 13px 13px; }
+}

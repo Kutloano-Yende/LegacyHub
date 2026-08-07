@@ -1,0 +1,1 @@
+export function LoadingSkeleton() { return <div className="animate-pulse space-y-4 rounded-3xl border border-black/[.06] bg-white p-6"><div className="h-4 w-1/3 rounded bg-black/[.06]"/><div className="h-8 w-2/3 rounded bg-black/[.06]"/><div className="h-24 rounded-2xl bg-black/[.04]"/></div>; }

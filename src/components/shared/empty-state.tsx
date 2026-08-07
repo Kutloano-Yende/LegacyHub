@@ -1,0 +1,2 @@
+import { Inbox } from "lucide-react";
+export function EmptyState() { return <div className="grid min-h-56 place-items-center rounded-3xl border border-dashed border-black/10 bg-white/50 p-8 text-center"><div><span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-sage-50 text-sage-500"><Inbox size={20}/></span><h3 className="font-semibold">Nothing here yet</h3><p className="mt-1 text-sm text-black/50">New reflections and activities will appear here.</p></div></div>; }

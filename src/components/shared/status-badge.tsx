@@ -1,0 +1,2 @@
+import { cn } from "@/lib/utils";
+export function StatusBadge({ children, tone = "sage" }: { children: React.ReactNode; tone?: "sage" | "coral" | "neutral" }) { return <span className={cn("inline-flex rounded-full px-3 py-1 text-xs font-semibold", tone === "sage" && "bg-sage-100 text-sage-600", tone === "coral" && "bg-coral-50 text-coral-500", tone === "neutral" && "bg-black/5 text-black/55")}>{children}</span>; }
