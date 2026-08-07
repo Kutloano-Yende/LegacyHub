@@ -96,12 +96,12 @@ export const journeySteps: JourneyStep[] = [
 ];
 
 export const resources = [
-  { icon: FileBadge, category: "Home Affairs", title: "Registering a death in South Africa", time: "7 min guide", tone: "bg-[#e8eef8] text-[#4a6485]" },
+  { icon: FileBadge, category: "Home Affairs", title: "Registering a death in South Africa", time: "7 min guide", tone: "bg-harbor-50 text-harbor-600" },
   { icon: Landmark, category: "Estate administration", title: "Reporting an estate to the Master’s Office", time: "10 min guide", tone: "bg-coral-50 text-coral-500" },
   { icon: BadgeCent, category: "Retirement benefits", title: "Finding pension and employer-linked benefits", time: "8 min guide", tone: "bg-sage-100 text-sage-600" },
-  { icon: ShieldCheck, category: "Insurance", title: "Documents insurers commonly request", time: "6 min guide", tone: "bg-[#f4ecdf] text-[#8a6c44]" },
-  { icon: WalletCards, category: "Banking & tax", title: "Informing banks and understanding SARS steps", time: "9 min guide", tone: "bg-[#ede8f7] text-[#725f94]" },
-  { icon: Building2, category: "Property", title: "What happens to property after death", time: "11 min guide", tone: "bg-[#e5f2f0] text-[#4e7a74]" },
+  { icon: ShieldCheck, category: "Insurance", title: "Documents insurers commonly request", time: "6 min guide", tone: "bg-ember-50 text-ember-600" },
+  { icon: WalletCards, category: "Banking & tax", title: "Informing banks and understanding SARS steps", time: "9 min guide", tone: "bg-harbor-100 text-harbor-500" },
+  { icon: Building2, category: "Property", title: "What happens to property after death", time: "11 min guide", tone: "bg-fynbos-50 text-fynbos-600" },
 ];
 
 export const progressData = [
