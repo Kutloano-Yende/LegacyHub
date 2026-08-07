@@ -1,19 +1,22 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Info, Lock } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { supabase, friendlyError } from "@/lib/supabase";
 import { validateSaId, validateDateOfDeath, PROVINCES, RELATIONSHIPS } from "@/lib/sa-id";
 import { cn } from "@/lib/utils";
 
 type Field = "name" | "idNumber" | "province" | "dateOfDeath" | "relationship";
 type Errors = Partial<Record<Field, string>>;
+const DRAFT_KEY = "legacyhub-journey-draft";
 
 export function StartPage() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const editId = params.get("edit");
 
   const [name, setName] = useState("");
   const [idNumber, setIdNumber] = useState("");
@@ -25,15 +28,53 @@ export function StartPage() {
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadingCase, setLoadingCase] = useState(Boolean(editId));
 
   // Validate the ID as they type so the derived birth date can be shown back —
   // seeing "Born 1 January 1980" is the fastest way to catch a transposed digit.
   const idResult = useMemo(() => (idNumber ? validateSaId(idNumber) : null), [idNumber]);
   const dob = idResult?.valid ? idResult.details.dateOfBirth : undefined;
 
+  useEffect(() => {
+    if (editId) return;
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    try {
+      const draft = JSON.parse(raw) as Partial<Record<Field, string>>;
+      setName(draft.name ?? "");
+      setIdNumber(draft.idNumber ?? "");
+      setProvince(draft.province ?? "");
+      setDateOfDeath(draft.dateOfDeath ?? "");
+      setRelationship(draft.relationship ?? "");
+    } catch {
+      sessionStorage.removeItem(DRAFT_KEY);
+    }
+  }, [editId]);
+
+  useEffect(() => {
+    if (!editId || authLoading) return;
+    if (!user || !supabase) {
+      navigate(`/signin?next=${encodeURIComponent(`/start?edit=${editId}`)}`, { replace: true });
+      return;
+    }
+    let active = true;
+    void supabase.from("journeys").select("deceased_name,deceased_id_number,province,date_of_death,relationship").eq("id", editId).single().then(({ data, error }) => {
+      if (!active) return;
+      setLoadingCase(false);
+      if (error) { setFormError(friendlyError(error.message)); return; }
+      setName(String(data.deceased_name ?? ""));
+      setIdNumber(String(data.deceased_id_number ?? ""));
+      setProvince(String(data.province ?? ""));
+      setDateOfDeath(String(data.date_of_death ?? ""));
+      setRelationship(String(data.relationship ?? ""));
+    });
+    return () => { active = false; };
+  }, [authLoading, editId, navigate, user]);
+
   function validate(): Errors {
     const e: Errors = {};
     if (name.trim().length < 2) e.name = "Enter their full name.";
+    else if (name.trim().length > 120) e.name = "Keep the name under 120 characters.";
     const id = validateSaId(idNumber);
     if (!id.valid) e.idNumber = id.error;
     if (!province) e.province = "Choose a province.";
@@ -55,15 +96,13 @@ export function StartPage() {
     }
 
     if (!user || !supabase) {
-      // Preserve what they typed by sending them to sign in and back.
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, idNumber, province, dateOfDeath, relationship }));
       navigate("/signup?next=/start");
       return;
     }
 
     setBusy(true);
-    const { data, error } = await supabase
-      .from("journeys")
-      .insert({
+    const payload = {
         owner_id: user.id,
         deceased_name: name.trim(),
         deceased_id_number: idNumber.replace(/\s|-/g, ""),
@@ -71,13 +110,16 @@ export function StartPage() {
         province,
         date_of_death: dateOfDeath,
         relationship,
-      })
-      .select("id")
-      .single();
+      };
+    const query = editId
+      ? supabase.from("journeys").update(payload).eq("id", editId)
+      : supabase.from("journeys").insert(payload);
+    const { data, error } = await query.select("id").single();
     setBusy(false);
 
     if (error) { setFormError(friendlyError(error.message)); return; }
-    navigate(`/journey?id=${data.id}`);
+    sessionStorage.removeItem(DRAFT_KEY);
+    navigate(`/dashboard?id=${data.id}`);
   }
 
   function fieldError(f: Field) {
@@ -91,13 +133,12 @@ export function StartPage() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="mx-auto w-full max-w-[30rem]"
       >
-        <p className="eyebrow">Start a journey</p>
+        <p className="eyebrow">{editId ? "Edit recovery case" : "Start a journey"}</p>
         <h1 className="mt-3 text-balance font-display text-4xl font-semibold leading-[1.1]">
-          Let's start with who you've lost.
+          {editId ? "Keep the case details accurate." : "Let's start with who you've lost."}
         </h1>
         <p className="mt-4 text-[15px] leading-7 text-black/55">
-          Five short questions. We'll build a timeline for the estate, the province and the institutions involved —
-          nothing else is asked of you today.
+          {editId ? "Update the information used across the dashboard, document vault and Family Guide." : "Five short questions. We'll build a timeline for the estate, the province and the institutions involved — nothing else is asked of you today."}
         </p>
 
         <form onSubmit={onSubmit} noValidate className="mt-9 space-y-5">
@@ -154,7 +195,7 @@ export function StartPage() {
               onChange={(e) => { setProvince(e.target.value); setTouched((t) => ({ ...t, province: true })); }}
               aria-invalid={!!fieldError("province")}
               aria-describedby={fieldError("province") ? "province-error" : "province-hint"}
-              className={cn(inputCls(!!fieldError("province")), !province && "text-black/40")}
+              className={cn(inputCls(!!fieldError("province")), !province && "text-black/60")}
             >
               <option value="">Choose a province</option>
               {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -179,7 +220,7 @@ export function StartPage() {
               onChange={(e) => { setRelationship(e.target.value); setTouched((t) => ({ ...t, relationship: true })); }}
               aria-invalid={!!fieldError("relationship")}
               aria-describedby={fieldError("relationship") ? "relationship-error" : undefined}
-              className={cn(inputCls(!!fieldError("relationship")), !relationship && "text-black/40")}
+              className={cn(inputCls(!!fieldError("relationship")), !relationship && "text-black/60")}
             >
               <option value="">Choose one</option>
               {RELATIONSHIPS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -190,24 +231,24 @@ export function StartPage() {
             <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-[13px] leading-5 text-[#b5544a]">{formError}</p>
           )}
 
-          <Button type="submit" size="lg" className="w-full" disabled={busy || authLoading}>
-            {busy ? "Building your journey…" : "Create the journey"}
+          <Button type="submit" size="lg" className="w-full" disabled={busy || authLoading || loadingCase}>
+            {busy ? "Saving the journey…" : loadingCase ? "Loading case…" : editId ? "Save case details" : "Create the journey"}
             {!busy && <ArrowRight size={16} />}
           </Button>
 
           {!user && !authLoading && (
-            <p className="flex items-start gap-2 text-[12px] leading-5 text-black/45">
+            <p className="flex items-start gap-2 text-[12px] leading-5 text-black/60">
               <Info size={13} className="mt-0.5 shrink-0" />
               You'll be asked to create an account so this journey is saved and can be shared with family.
             </p>
           )}
 
-          <p className="record flex items-center justify-center gap-1.5 pt-1 text-[10px] text-black/35">
+          <p className="record flex items-center justify-center gap-1.5 pt-1 text-[10px] text-black/60">
             <Lock size={11} /> Visible only to you and the family you invite
           </p>
         </form>
 
-        <p className="mt-8 text-center text-[13px] text-black/50">
+        <p className="mt-8 text-center text-[13px] text-black/60">
           Not ready? <Link to="/dashboard" className="font-semibold text-harbor-600 hover:underline">Look around the demo first</Link>
         </p>
       </motion.div>
@@ -227,7 +268,7 @@ function Field({
       {error ? (
         <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-[11.5px] font-medium text-[#b5544a]">{error}</p>
       ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="mt-1.5 text-[11.5px] leading-4 text-black/40">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="mt-1.5 text-[11.5px] leading-4 text-black/60">{hint}</p>
       ) : null}
     </div>
   );

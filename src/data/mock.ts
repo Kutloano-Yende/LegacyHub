@@ -6,12 +6,12 @@ export const demoCase = {
   maritalStatus: "Married",
   dateOfDeath: "2 August 2026",
   caseReference: "LH-2026-0802-JM",
-  progress: 68,
 } as const;
 
 export type JourneyStatus = "complete" | "current" | "upcoming";
 
 export type JourneyStep = {
+  id?: string;
   title: string;
   description: string;
   status: JourneyStatus;
@@ -30,21 +30,21 @@ export type JourneyStep = {
 export const journeySteps: JourneyStep[] = [
   {
     title: "Death registered", owner: "Department of Home Affairs",
-    status: "complete", date: "Registered 16 March",
+    status: "complete", date: "Registered 3 August",
     description: "A doctor or the funeral parlour issues the DHA-1663 notification of death, and Home Affairs registers it.",
     documents: ["DHA-1663 notification of death", "ID of the deceased", "ID of the informant"],
     nextStep: "Nothing further — this stage is closed.",
   },
   {
     title: "Death certificate issued", owner: "Department of Home Affairs",
-    status: "complete", date: "Issued 19 March",
+    status: "complete", date: "Issued 4 August",
     description: "The abridged certificate is usually issued the same day; the unabridged version takes longer and is the one most institutions want.",
     documents: ["Abridged death certificate", "Unabridged death certificate"],
     nextStep: "Order extra certified copies — most institutions keep one.",
   },
   {
     title: "Funeral arrangements", owner: "Funeral parlour · policy providers",
-    status: "complete", date: "Held 24 March",
+    status: "complete", date: "Held 6 August",
     description: "Burial or cremation, and any funeral policy claim. Funeral policies typically pay within 48 hours of a valid claim.",
     documents: ["Funeral policy schedule", "Death certificate", "Claimant ID"],
     nextStep: "Keep the invoice — funeral costs are claimable against the estate.",
@@ -169,4 +169,107 @@ export const recentActivity = [
   { title: "Death certificate added", source: "Document vault", time: "Today, 09:42" },
   { title: "J294 death notice drafted", source: "Family Guide", time: "Yesterday, 16:20" },
   { title: "Aisha Khan invited as attorney", source: "Family circle", time: "Yesterday, 11:05" },
+];
+
+export type DocumentStatus = "uploaded" | "missing";
+export type DocumentCategory = "Identity" | "Estate" | "Benefits" | "Insurance" | "Property";
+
+export type CaseDocument = {
+  id: string;
+  name: string;
+  category: DocumentCategory;
+  status: DocumentStatus;
+  mimeType?: string;
+  sizeBytes?: number;
+  storagePath?: string;
+  previewUrl?: string;
+  createdAt?: string;
+  isDemo?: boolean;
+};
+
+export const demoDocuments: CaseDocument[] = [
+  { id: "demo-death-certificate", name: "Death certificate", category: "Identity", status: "uploaded", mimeType: "application/pdf", sizeBytes: 842_000, createdAt: "2026-08-03T09:42:00Z", isDemo: true },
+  { id: "demo-id-copy", name: "Certified ID copy", category: "Identity", status: "uploaded", mimeType: "application/pdf", sizeBytes: 516_000, createdAt: "2026-08-03T10:12:00Z", isDemo: true },
+  { id: "demo-j294", name: "J294 death notice", category: "Estate", status: "uploaded", mimeType: "application/pdf", sizeBytes: 390_000, createdAt: "2026-08-04T14:20:00Z", isDemo: true },
+  { id: "demo-will", name: "Original will", category: "Estate", status: "missing", isDemo: true },
+  { id: "demo-pension", name: "Eskom retirement fund statement", category: "Benefits", status: "missing", isDemo: true },
+  { id: "demo-policy", name: "Life policy schedules", category: "Insurance", status: "missing", isDemo: true },
+  { id: "demo-title-deed", name: "Property title deed", category: "Property", status: "missing", isDemo: true },
+];
+
+export type Benefit = {
+  id: string;
+  category: "Retirement" | "Employer" | "Insurance" | "Government" | "Credit";
+  title: string;
+  provider: string;
+  eligibility: string;
+  status: "High potential" | "Investigating" | "Documents needed";
+  requiredDocuments: string[];
+  nextAction: string;
+};
+
+export const demoBenefits: Benefit[] = [
+  {
+    id: "eskom-fund",
+    category: "Retirement",
+    title: "Retirement fund death benefit",
+    provider: "Eskom Pension and Provident Fund · demonstration match",
+    eligibility: "John's employment at Eskom indicates that a Section 37C dependant benefit may apply. Trustees make the final allocation after tracing dependants.",
+    status: "High potential",
+    requiredDocuments: ["Death certificate", "Fund membership number", "Dependant declaration", "IDs of all dependants"],
+    nextAction: "Ask Eskom HR for the fund membership number and notify the fund administrator.",
+  },
+  {
+    id: "group-life",
+    category: "Employer",
+    title: "Employer group life cover",
+    provider: "Eskom employee benefits · demonstration check",
+    eligibility: "Many employer benefit packages include group life or funeral cover. The policy and cover amount must be confirmed with HR.",
+    status: "Investigating",
+    requiredDocuments: ["Death certificate", "Employee number", "Beneficiary IDs", "Bank confirmation letter"],
+    nextAction: "Request John's benefits schedule and claim forms from Eskom HR.",
+  },
+  {
+    id: "life-cover",
+    category: "Insurance",
+    title: "Personal life and funeral policies",
+    provider: "Mock insurance providers · no live policy search",
+    eligibility: "Bank statements and debit orders can reveal active premiums. Beneficiary nominations govern payment outside the estate in many cases.",
+    status: "Documents needed",
+    requiredDocuments: ["Policy schedules", "Death certificate", "Claimant ID", "Bank confirmation letter"],
+    nextAction: "Review twelve months of bank statements for insurer debit orders.",
+  },
+  {
+    id: "uif-benefit",
+    category: "Government",
+    title: "UIF dependant benefit",
+    provider: "Department of Employment and Labour · demonstration guidance",
+    eligibility: "A surviving spouse or qualifying dependant may claim if contributions were made and statutory time limits are met.",
+    status: "Investigating",
+    requiredDocuments: ["Death certificate", "Marriage certificate", "UI-19", "Claimant banking details"],
+    nextAction: "Confirm UIF contribution history with Eskom payroll and obtain the UI-19.",
+  },
+  {
+    id: "credit-life",
+    category: "Credit",
+    title: "Credit life on loans or bond",
+    provider: "Major South African bank · generic demonstration data",
+    eligibility: "Credit agreements sometimes include cover that settles all or part of the outstanding balance after death.",
+    status: "Documents needed",
+    requiredDocuments: ["Credit agreement", "Death certificate", "Letters of Executorship or Authority"],
+    nextAction: "Ask each lender for a written credit-life assessment before settling debt from the estate.",
+  },
+];
+
+export type DemoNotification = {
+  id: string;
+  title: string;
+  detail: string;
+  dueLabel: string;
+  overdue: boolean;
+};
+
+export const demoNotifications: DemoNotification[] = [
+  { id: "master-follow-up", title: "Follow up with the Master's Office", detail: "The estimated response window for the J294 submission has passed.", dueLabel: "Overdue by 2 days", overdue: true },
+  { id: "fund-notice", title: "Notify the retirement fund", detail: "This can run in parallel with estate reporting and may save several months.", dueLabel: "Due tomorrow", overdue: false },
 ];
