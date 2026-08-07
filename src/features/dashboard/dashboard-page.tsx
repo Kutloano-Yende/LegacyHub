@@ -1,20 +1,215 @@
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
-import { ArrowRight, BadgeCent, Building2, CalendarClock, Check, ChevronRight, CircleDollarSign, FileStack, Landmark, ShieldCheck, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight, Check, ChevronRight, Clock, FileUp, MessageCircleHeart,
+  Sparkles, UserPlus,
+} from "lucide-react";
 import { Link } from "react-router-dom";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ProgressTracker } from "@/components/shared/progress-tracker";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { caseAreas, demoCase, progressData, recentActivity } from "@/data/mock";
+import { demoCase, journeySteps, recentActivity } from "@/data/mock";
+import { cn } from "@/lib/utils";
 
-const areaIcons = [Landmark, BadgeCent, ShieldCheck, Building2];
+const completed = journeySteps.filter((s) => s.status === "complete").length;
+const progress = Math.round((completed / journeySteps.length) * 100);
+const currentIndex = journeySteps.findIndex((s) => s.status === "current");
+const current = journeySteps[currentIndex];
 
-export function DashboardPage() { return <div className="page-shell py-10 sm:py-14"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="flex flex-wrap items-center gap-2"><p className="text-sm text-black/45">Recovery case · {demoCase.caseReference}</p><StatusBadge tone="neutral">Prototype data</StatusBadge></div><h1 className="mt-2 text-4xl font-semibold sm:text-5xl">The estate of {demoCase.name}</h1><p className="mt-3 text-black/50">{demoCase.age} years · {demoCase.province} · {demoCase.maritalStatus} · Date of death {demoCase.dateOfDeath}</p></div><Button variant="outline" asChild><Link to="/journey"><CalendarClock size={16}/> View recovery timeline</Link></Button></div>
-  <div className="mt-10 grid gap-5 lg:grid-cols-12"><Card className="overflow-hidden lg:col-span-8"><CardHeader className="flex flex-row items-start justify-between"><div><StatusBadge>Recovery progress</StatusBadge><h2 className="mt-4 text-2xl font-semibold">The family has completed 8 of 12 priority actions</h2><p className="mt-1 text-sm text-black/45">Progress across documents, estate, benefits, insurance and property</p></div><span className="text-3xl font-semibold text-sage-600">{demoCase.progress}%</span></CardHeader><CardContent><div className="h-44 w-full"><ResponsiveContainer width="100%" height="100%"><AreaChart data={progressData} margin={{top:16,right:8,left:0,bottom:0}}><defs><linearGradient id="caseProgress" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3e7186" stopOpacity={.32}/><stop offset="100%" stopColor="#3e7186" stopOpacity={0}/></linearGradient></defs><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#8a9296"}}/><Tooltip contentStyle={{borderRadius:16,border:"1px solid rgba(0,0,0,.08)",boxShadow:"0 8px 30px rgba(0,0,0,.08)"}}/><Area type="monotone" dataKey="progress" stroke="#1d3e52" strokeWidth={3} fill="url(#caseProgress)"/></AreaChart></ResponsiveContainer></div></CardContent></Card>
-  <Card className="bg-sage-900 text-white lg:col-span-4"><CardContent className="flex h-full min-h-72 flex-col justify-between pt-7"><div><span className="grid size-11 place-items-center rounded-2xl bg-white/10"><Sparkles size={20}/></span><p className="mt-7 text-xs font-semibold uppercase tracking-[.14em] text-coral-400">Next recommended action</p><h2 className="mt-2 text-2xl font-medium">Notify Eskom and request the death-benefit pack.</h2><p className="mt-3 text-sm leading-6 text-white/55">This may reveal pension, group-life and outstanding employment benefits.</p></div><Button variant="outline" className="mt-6 border-white/10 bg-white/10 text-white hover:bg-white/15" asChild><Link to="/guide">Prepare this action <ArrowRight size={16}/></Link></Button></CardContent></Card>
-  {caseAreas.map((area,index)=>{const Icon=areaIcons[index];return <Card key={area.label} className="lg:col-span-3"><CardContent className="pt-6"><div className="flex items-center justify-between"><span className="grid size-10 place-items-center rounded-2xl bg-sage-50 text-sage-600"><Icon size={18}/></span><StatusBadge tone={area.tone}>{area.value}%</StatusBadge></div><h2 className="mt-5 text-lg font-semibold">{area.label}</h2><p className="mt-1 min-h-10 text-xs leading-5 text-black/45">{area.detail}</p><div className="mt-4"><ProgressTracker value={area.value}/></div></CardContent></Card>})}
-  <Card className="lg:col-span-5"><CardHeader><div className="flex items-center justify-between"><h2 className="text-xl font-semibold">Documents</h2><StatusBadge>7 of 10 secured</StatusBadge></div></CardHeader><CardContent><div className="space-y-3">{[{name:"Death certificate",done:true},{name:"John’s identity document",done:true},{name:"Marriage certificate",done:true},{name:"Original will",done:false},{name:"Eskom benefit statement",done:false}].map(item=><div key={item.name} className="flex items-center justify-between rounded-2xl bg-cream px-4 py-3"><span className="flex items-center gap-3 text-sm"><span className={item.done?"text-sage-500":"text-black/25"}>{item.done?<Check size={15}/>:<FileStack size={15}/>}</span>{item.name}</span><span className="text-[10px] font-semibold uppercase tracking-wider text-black/30">{item.done?"Secured":"Needed"}</span></div>)}</div></CardContent></Card>
-  <Card className="lg:col-span-4"><CardHeader><h2 className="text-xl font-semibold">Recent activity</h2></CardHeader><CardContent><div className="space-y-5">{recentActivity.map((activity,index)=><div key={activity.title} className="relative flex gap-3"><span className="relative z-10 mt-1 size-2 shrink-0 rounded-full bg-sage-500 ring-4 ring-sage-50"/><div><p className="text-sm font-medium">{activity.title}</p><p className="mt-1 text-[11px] text-black/40">{activity.source} · {activity.time}</p></div>{index < recentActivity.length-1 && <span className="absolute bottom-[-20px] left-[3px] top-3 w-px bg-black/[.07]"/>}</div>)}</div></CardContent></Card>
-  <Card className="lg:col-span-3"><CardHeader><h2 className="text-xl font-semibold">Case timeline</h2></CardHeader><CardContent><div className="space-y-5"><div><p className="text-xs font-semibold text-sage-600">Completed</p><p className="mt-1 text-sm">Death registered</p><p className="text-[11px] text-black/35">3 August 2026</p></div><div><p className="text-xs font-semibold text-coral-500">In progress</p><p className="mt-1 text-sm">Employer notification</p><p className="text-[11px] text-black/35">Recommended today</p></div><div><p className="text-xs font-semibold text-black/35">Upcoming</p><p className="mt-1 text-sm">Report estate</p><p className="text-[11px] text-black/35">Target: 16 August</p></div><Button className="w-full" variant="ghost" size="sm" asChild><Link to="/journey">Full timeline <ChevronRight size={14}/></Link></Button></div></CardContent></Card>
-  <Card className="bg-coral-50 shadow-none lg:col-span-12"><CardContent className="flex flex-col items-start justify-between gap-5 pt-6 sm:flex-row sm:items-center"><div className="flex gap-4"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white text-coral-500"><CircleDollarSign size={20}/></span><div><p className="text-sm font-semibold">Potential benefits identified</p><p className="mt-1 text-sm text-black/50">Eskom employment suggests a retirement fund and possible group-life cover. These are unverified demonstration matches.</p></div></div><Button variant="outline" asChild><Link to="/guide">Review benefit checks <ChevronRight size={15}/></Link></Button></CardContent></Card></div>
-  <p className="mt-5 text-[10px] leading-5 text-black/35">Prototype notice: institutional statuses, benefit matches, dates and recommendations shown here are demonstration data only. LegacyHub is not connected to Home Affairs, the Master’s Office, SARS, Eskom, financial institutions or insurers.</p></div>; }
+const family = [
+  { initials: "NM", name: "Naledi M.", role: "Executor", tone: "bg-harbor-600" },
+  { initials: "LN", name: "Lerato N.", role: "Beneficiary", tone: "bg-ember-500" },
+  { initials: "TK", name: "Thabo K.", role: "Beneficiary", tone: "bg-fynbos-500" },
+];
+
+const quickActions = [
+  { icon: FileUp, label: "Upload a document", to: "/journey" },
+  { icon: MessageCircleHeart, label: "Ask the Family Guide", to: "/guide" },
+  { icon: UserPlus, label: "Invite a family member", to: "/profile" },
+];
+
+const tasks = [
+  "Upload the certified ID copy for the Master's office",
+  "Confirm executor details with the attorney",
+  "Call the retirement fund for the membership number",
+];
+
+export function DashboardPage() {
+  // Checklist state is local — this is a prototype, nothing persists yet.
+  const [done, setDone] = useState<Record<number, boolean>>({});
+
+  return (
+    <div className="page-shell py-10 sm:py-14">
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone="neutral">{demoCase.caseReference}</StatusBadge>
+            <StatusBadge tone="neutral">Prototype data</StatusBadge>
+          </div>
+          <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">The estate of {demoCase.name}</h1>
+          <p className="record mt-3 text-[12px] text-black/45">
+            {demoCase.age} years · {demoCase.province} · {demoCase.maritalStatus} · Died {demoCase.dateOfDeath}
+          </p>
+        </div>
+        <Button variant="outline" asChild>
+          <Link to="/journey">Open full Journey <ArrowRight size={16} /></Link>
+        </Button>
+      </div>
+
+      {/* The Timeline owns the page; everything else supports it. */}
+      <div className="mt-10 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <Card className="h-fit p-6 sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Journey progress</p>
+              <p className="record mt-2 font-display text-4xl font-semibold">{progress}%</p>
+              <p className="mt-1 text-sm text-black/50">
+                Stage {currentIndex + 1} of {journeySteps.length} · {completed} stages complete
+              </p>
+            </div>
+            <StatusBadge tone="coral">In progress</StatusBadge>
+          </div>
+          <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400"
+              initial={{ width: 0 }} animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </div>
+
+          <div className="mt-7">
+            {journeySteps.map((step, i) => (
+              <motion.div
+                key={step.title}
+                initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.3 }}
+                className="grid grid-cols-[1.75rem_1fr] gap-4"
+              >
+                <div className="relative flex justify-center">
+                  {i < journeySteps.length - 1 && (
+                    <span className={cn("absolute bottom-0 top-7 w-0.5", step.status === "complete" ? "bg-fynbos-500" : "bg-black/[.08]")} />
+                  )}
+                  <span className={cn(
+                    "relative z-10 grid size-7 place-items-center rounded-full border-2",
+                    step.status === "complete" && "border-fynbos-500 bg-fynbos-500 text-white",
+                    step.status === "current" && "border-ember-500 bg-ember-50 text-ember-500 ring-4 ring-ember-50",
+                    step.status === "upcoming" && "border-black/10 bg-white",
+                  )}>
+                    {step.status === "complete" ? <Check size={13} />
+                      : step.status === "current" ? <Clock size={13} />
+                      : <span className="record text-[9px] text-black/30">{i + 1}</span>}
+                  </span>
+                </div>
+                <div className="pb-5">
+                  <p className={cn("text-sm font-semibold leading-6", step.status === "upcoming" && "text-black/40")}>{step.title}</p>
+                  <p className="record text-[10.5px] text-black/40">{step.owner} · {step.date}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Right column: one question per card. */}
+        <div className="space-y-4">
+          <Card className="p-6">
+            <p className="eyebrow">Current stage</p>
+            <h2 className="mt-2 font-display text-xl font-semibold">{current.title}</h2>
+            <p className="record mt-1 text-[11px] text-black/40">{current.owner} · {current.date}</p>
+            <p className="mt-3 text-sm leading-6 text-black/50">{current.description}</p>
+            <Button size="sm" className="mt-5 w-full" asChild>
+              <Link to="/journey">Open this stage <ChevronRight size={14} /></Link>
+            </Button>
+          </Card>
+
+          <Card className="p-6">
+            <p className="eyebrow">Today</p>
+            <div className="mt-3 space-y-3">
+              {tasks.map((task, i) => (
+                <button
+                  key={task}
+                  onClick={() => setDone((d) => ({ ...d, [i]: !d[i] }))}
+                  className="flex w-full items-start gap-3 text-left"
+                  aria-pressed={!!done[i]}
+                >
+                  <span className={cn(
+                    "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors",
+                    done[i] ? "border-fynbos-500 bg-fynbos-500 text-white" : "border-black/15 bg-white",
+                  )}>
+                    {done[i] && <Check size={12} />}
+                  </span>
+                  <span className={cn("text-[13px] leading-6 transition-colors", done[i] ? "text-black/35 line-through" : "text-black/65")}>
+                    {task}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="bg-ember-50 p-6 shadow-none">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles size={15} className="text-ember-500" /> AI suggestion
+            </p>
+            <p className="mt-2.5 text-sm leading-6 text-black/60">
+              Estates under R250,000 can use the simpler Letters of Authority route — want me to check whether this
+              one qualifies?
+            </p>
+            <Button size="sm" variant="outline" className="mt-4" asChild>
+              <Link to="/guide">Ask the Guide</Link>
+            </Button>
+          </Card>
+
+          <Card className="p-6">
+            <p className="eyebrow">Quick actions</p>
+            <div className="mt-3 space-y-1">
+              {quickActions.map((a) => (
+                <Link key={a.label} to={a.to} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-[13px] font-medium text-black/65 transition hover:bg-harbor-50 hover:text-harbor-600">
+                  <a.icon size={16} className="text-black/35" /> {a.label}
+                </Link>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <div className="flex items-center justify-between">
+              <p className="eyebrow">Family circle</p>
+              <StatusBadge tone="neutral">{family.length}</StatusBadge>
+            </div>
+            <div className="mt-4 space-y-3">
+              {family.map((m) => (
+                <div key={m.initials} className="flex items-center gap-3">
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white", m.tone)}>{m.initials}</span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold">{m.name}</p>
+                    <p className="record text-[10px] text-black/40">{m.role}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <p className="eyebrow">Recent activity</p>
+            <div className="mt-4 space-y-4">
+              {recentActivity.map((a, i) => (
+                <div key={a.title} className="relative flex gap-3">
+                  <span className="relative z-10 mt-1.5 size-1.5 shrink-0 rounded-full bg-harbor-400 ring-4 ring-harbor-50" />
+                  {i < recentActivity.length - 1 && <span className="absolute bottom-[-16px] left-[2.5px] top-4 w-px bg-black/[.07]" />}
+                  <div>
+                    <p className="text-[13px] font-medium leading-5">{a.title}</p>
+                    <p className="record mt-0.5 text-[10px] text-black/40">{a.source} · {a.time}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <p className="mt-6 text-[10px] leading-5 text-black/35">
+        Prototype notice: institutional statuses, benefit matches, dates and recommendations shown here are
+        demonstration data only. LegacyHub is not connected to Home Affairs, the Master's Office, SARS, financial
+        institutions or insurers.
+      </p>
+    </div>
+  );
+}

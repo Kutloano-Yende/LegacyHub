@@ -1,20 +1,206 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, BriefcaseBusiness, FileText, Landmark, LockKeyhole, MessageCircleHeart, Plus, Sparkles } from "lucide-react";
+import { ArrowUp, LockKeyhole, MessageCircleHeart, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { demoCase } from "@/data/mock";
+import { demoCase, journeySteps } from "@/data/mock";
 
 type Message = { role: "guide" | "user"; text: string };
-const starters = [
-  { icon: BriefcaseBusiness, label: "Prepare the Eskom notification" },
-  { icon: Landmark, label: "Explain the Master’s Office process" },
-  { icon: FileText, label: "Which documents are still needed?" },
+
+const current = journeySteps.find((s) => s.status === "current")!;
+
+const suggestions = [
+  "Do we need a lawyer for the Master's office?",
+  "Which documents are still missing?",
+  "How long will the retirement fund take?",
+  "What is a Section 37C decision?",
 ];
-const initialMessage = `I understand this is a difficult time. Based on the information you’ve provided about ${demoCase.name}, here are your next recommended actions: notify Eskom, prepare the estate reporting documents, and verify possible retirement and group-life benefits. We can work through one action at a time.`;
+
+/**
+ * Scripted replies. The Guide is not wired to a model yet — these are keyed to
+ * the suggested questions so the demo stays honest about what it knows.
+ */
+const replies: { match: RegExp; text: string }[] = [
+  {
+    match: /lawyer|attorney|conveyanc/i,
+    text: "Not necessarily. Estates under R250,000 usually qualify for the simpler Letters of Authority route, which you can handle yourself at the Master's office. The one stage that does legally require a conveyancer is the property transfer at the Deeds Office — everything before that you can do as a family.",
+  },
+  {
+    match: /document|missing|need/i,
+    text: `For the current stage — ${current.title} — you'll need: ${current.documents.join(", ")}. The death certificate is already on file, so it's the J294 and the asset inventory that are outstanding.`,
+  },
+  {
+    match: /how long|time|take|wait/i,
+    text: "The Master's office typically takes around 21 working days to issue Letters of Executorship. The retirement fund is the long one — 4 to 6 months, because trustees have to trace every dependant under Section 37C. That clock runs independently, so it's worth starting now rather than waiting.",
+  },
+  {
+    match: /37c|section|pension|retirement/i,
+    text: "Section 37C of the Pension Funds Act means the fund's trustees decide how a retirement benefit is split — not the will. They must trace everyone financially dependent on the deceased, which is why it takes months. Your job is to make sure the fund knows about every dependant, including any the family might not think to mention.",
+  },
+];
+
+const fallback = `I can help with anything on ${demoCase.name}'s journey — the documents each office wants, how long a stage usually takes, or what to do next. In this prototype I answer from a fixed script rather than a live model, so try one of the suggested questions for the fullest answer.`;
 
 export function GuidePage() {
- const [input,setInput]=useState(""); const [messages,setMessages]=useState<Message[]>([{role:"guide",text:initialMessage}]);
- const send=(text=input)=>{if(!text.trim())return;setMessages(m=>[...m,{role:"user",text:text.trim()},{role:"guide",text:"For John’s demonstration case, I recommend starting with the death certificate, his ID, your proof of relationship and his Eskom employee details. Ask Eskom HR which pension administrator and group-life insurer applied to him, then record each reference number in the case. I can prepare a step-by-step call checklist for you."}]);setInput("")};
- return <div className="page-shell py-8 sm:py-12"><div className="mx-auto flex min-h-[calc(100vh-9rem)] max-w-5xl flex-col overflow-hidden rounded-[2rem] border border-black/[.07] bg-white shadow-card"><header className="flex items-center justify-between border-b border-black/[.06] px-5 py-4 sm:px-7"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-2xl bg-sage-900 text-white"><MessageCircleHeart size={18}/></span><div><div className="flex items-center gap-2"><h1 className="font-semibold">Family Guide</h1><StatusBadge tone="neutral">AI assistant</StatusBadge></div><p className="flex items-center gap-1 text-[11px] text-black/40"><span className="size-1.5 rounded-full bg-emerald-500"/> Case-aware guidance for {demoCase.name}</p></div></div><Button variant="ghost" size="icon" aria-label="New conversation"><Plus size={18}/></Button></header><div className="border-b border-black/[.05] bg-cream/70 px-5 py-3 sm:px-7"><p className="text-[10px] text-black/40"><strong className="font-semibold text-black/55">Prototype notice:</strong> Recommendations use demonstration data and are not legal, financial or institutional confirmation.</p></div><div className="flex-1 overflow-auto px-4 py-8 sm:px-12"><div className="mx-auto max-w-2xl space-y-6"><div className="text-center"><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-sage-50 text-sage-600"><Sparkles size={20}/></span><h2 className="mt-4 text-2xl font-semibold">Compassionate expertise, grounded in the case</h2><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-black/45">The Family Guide connects John’s case details to the processes, documents and institutions the family may need next.</p></div><AnimatePresence>{messages.map((message,i)=><motion.div key={i} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} className={message.role === "user" ? "ml-auto max-w-[85%] rounded-3xl rounded-br-md bg-sage-900 px-5 py-4 text-sm leading-6 text-white" : "mr-auto max-w-[92%] rounded-3xl rounded-bl-md bg-cream px-5 py-4 text-sm leading-6 text-black/65"}>{message.text}</motion.div>)}</AnimatePresence>{messages.length===1&&<div className="grid gap-2 sm:grid-cols-3">{starters.map(item=><button key={item.label} onClick={()=>send(item.label)} className="rounded-2xl border border-black/10 p-4 text-left text-xs font-medium leading-5 text-black/55 transition hover:bg-sage-50 hover:text-sage-600"><item.icon size={16} className="mb-3"/>{item.label}</button>)}</div>}</div></div><footer className="border-t border-black/[.06] p-4 sm:p-6"><div className="mx-auto flex max-w-2xl items-end gap-2 rounded-3xl border border-black/10 bg-cream p-2 pl-5 focus-within:border-sage-400"><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder="Ask about John’s estate, benefits or documents…" rows={1} className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none"/><Button size="icon" onClick={()=>send()} aria-label="Send message"><ArrowUp size={17}/></Button></div><p className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-black/35"><LockKeyhole size={11}/> Private prototype conversation · No live institutional access</p></footer></div></div>;
+  const [input, setInput] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: "guide",
+      text: `I'm sorry for your loss. I can see you're on stage ${journeySteps.indexOf(current) + 1} of ${journeySteps.length} — ${current.title.toLowerCase()}. That one sits with the ${current.owner} and usually takes ${current.date}. Ask me anything, or pick a question below.`,
+    },
+  ]);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, thinking]);
+
+  function send(text = input) {
+    const q = text.trim();
+    if (!q || thinking) return;
+    setMessages((m) => [...m, { role: "user", text: q }]);
+    setInput("");
+    setThinking(true);
+    // A short pause reads as considering rather than querying.
+    window.setTimeout(() => {
+      const hit = replies.find((r) => r.match.test(q));
+      setMessages((m) => [...m, { role: "guide", text: hit ? hit.text : fallback }]);
+      setThinking(false);
+    }, 700);
+  }
+
+  return (
+    <div className="page-shell py-8 sm:py-12">
+      <div className="grid gap-5 lg:grid-cols-[1fr_19rem]">
+        {/* Conversation */}
+        <div className="flex min-h-[calc(100vh-11rem)] flex-col overflow-hidden rounded-[2rem] border border-black/[.07] bg-white shadow-card">
+          <header className="flex items-center justify-between gap-3 border-b border-black/[.06] px-5 py-4 sm:px-7">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-harbor-900 text-white">
+                <MessageCircleHeart size={18} />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="font-display text-base font-semibold">Family Guide</h1>
+                  <StatusBadge tone="neutral">Scripted</StatusBadge>
+                </div>
+                <p className="record flex items-center gap-1.5 truncate text-[10.5px] text-black/40">
+                  <span className="size-1.5 rounded-full bg-fynbos-500" /> Journey for {demoCase.name}
+                </p>
+              </div>
+            </div>
+            <Button variant="ghost" size="icon" aria-label="New conversation"><Plus size={18} /></Button>
+          </header>
+
+          <div className="border-b border-black/[.05] bg-cream/70 px-5 py-2.5 sm:px-7">
+            <p className="text-[10px] leading-4 text-black/40">
+              <strong className="font-semibold text-black/55">Prototype:</strong> answers come from a fixed script, not
+              a live model, and are not legal, financial or institutional confirmation.
+            </p>
+          </div>
+
+          <div className="flex-1 overflow-auto px-4 py-7 sm:px-10">
+            <div className="mx-auto flex max-w-2xl flex-col gap-4">
+              <AnimatePresence initial={false}>
+                {messages.map((m, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    className={
+                      m.role === "user"
+                        ? "ml-auto max-w-[85%] rounded-3xl rounded-br-md bg-harbor-900 px-5 py-3.5 text-sm leading-6 text-white"
+                        : "mr-auto max-w-[92%] rounded-3xl rounded-bl-md bg-cream px-5 py-3.5 text-sm leading-6 text-black/70"
+                    }
+                  >
+                    {m.text}
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              {thinking && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mr-auto flex gap-1.5 rounded-3xl rounded-bl-md bg-cream px-5 py-4">
+                  {[0, 1, 2].map((d) => (
+                    <motion.span
+                      key={d}
+                      className="size-1.5 rounded-full bg-black/25"
+                      animate={{ opacity: [0.25, 1, 0.25] }}
+                      transition={{ duration: 1.2, repeat: Infinity, delay: d * 0.18 }}
+                    />
+                  ))}
+                </motion.div>
+              )}
+
+              {messages.length === 1 && !thinking && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {suggestions.map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => send(s)}
+                      className="rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-medium text-black/55 transition hover:border-harbor-400 hover:text-harbor-600"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div ref={endRef} />
+            </div>
+          </div>
+
+          <footer className="border-t border-black/[.06] p-4 sm:p-5">
+            <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-3xl border border-black/10 bg-cream p-2 pl-5 transition focus-within:border-harbor-400">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+                placeholder={`Ask about ${demoCase.name}'s estate, benefits or documents…`}
+                rows={1}
+                aria-label="Message the Family Guide"
+                className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
+              />
+              <Button size="icon" onClick={() => send()} aria-label="Send message"><ArrowUp size={17} /></Button>
+            </div>
+            <p className="record mt-3 flex items-center justify-center gap-1.5 text-[10px] text-black/35">
+              <LockKeyhole size={11} /> Private prototype conversation · No live institutional access
+            </p>
+          </footer>
+        </div>
+
+        {/* Context panel */}
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-3xl border border-black/[.07] bg-white p-5 shadow-card">
+            <p className="eyebrow">Where you are</p>
+            <h2 className="mt-2 font-display text-base font-semibold">{current.title}</h2>
+            <p className="record mt-1 text-[10.5px] text-black/40">{current.owner} · {current.date}</p>
+            <p className="mt-3 text-[13px] leading-6 text-black/50">{current.nextStep}</p>
+          </div>
+
+          <div className="rounded-3xl border border-black/[.07] bg-white p-5 shadow-card">
+            <p className="eyebrow">Suggested questions</p>
+            <div className="mt-3 space-y-1.5">
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => send(s)}
+                  className="block w-full rounded-xl px-2.5 py-2 text-left text-[12.5px] leading-5 text-black/55 transition hover:bg-harbor-50 hover:text-harbor-600"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-ember-50 p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles size={15} className="text-ember-500" /> Smart recommendation
+            </p>
+            <p className="mt-2.5 text-[13px] leading-6 text-black/60">
+              Stages 5 and 6 can run in parallel with the Master's office. Contacting the retirement fund now could
+              save the family two to three months.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 }
