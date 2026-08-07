@@ -18,18 +18,30 @@ export type JourneyView = {
   setStageStatus: (stageId: string, status: JourneyStatus) => Promise<string | null>;
 };
 
-const demo: Omit<JourneyView, "refresh" | "setStageStatus"> = {
+const DEMO_STAGE_KEY = "legacyhub-demo-stage-statuses";
+
+function demoSteps(): JourneyStep[] {
+  if (typeof window === "undefined") return journeySteps;
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(DEMO_STAGE_KEY) ?? "{}") as Record<string, JourneyStatus>;
+    return journeySteps.map((step, index) => ({ ...step, id: `demo-stage-${index}`, status: stored[`demo-stage-${index}`] ?? step.status }));
+  } catch {
+    return journeySteps;
+  }
+}
+
+function demoView(): Omit<JourneyView, "refresh" | "setStageStatus"> { return {
   journeyId: null,
   name: demoCase.name,
   province: demoCase.province,
   reference: demoCase.caseReference,
   dateOfDeath: demoCase.dateOfDeath,
   relationship: "Spouse or partner",
-  steps: journeySteps,
+  steps: demoSteps(),
   isDemo: true,
   loading: false,
   error: null,
-};
+}; }
 
 function toStep(row: StageRow): JourneyStep {
   return {
@@ -50,12 +62,12 @@ function reference(journey: JourneyRow): string {
 
 export function useJourney(requestedId?: string | null): JourneyView {
   const { user, loading: authLoading } = useAuth();
-  const [view, setView] = useState<Omit<JourneyView, "refresh" | "setStageStatus">>({ ...demo, loading: true });
+  const [view, setView] = useState<Omit<JourneyView, "refresh" | "setStageStatus">>({ ...demoView(), loading: true });
 
   const load = useCallback(async () => {
     if (authLoading) return;
     if (!user || !supabase) {
-      setView(demo);
+      setView(demoView());
       return;
     }
 
@@ -67,11 +79,11 @@ export function useJourney(requestedId?: string | null): JourneyView {
 
     const { data: journey, error: journeyError } = await query.maybeSingle<JourneyRow>();
     if (journeyError) {
-      setView({ ...demo, error: friendlyError(journeyError.message) });
+      setView({ ...demoView(), error: friendlyError(journeyError.message) });
       return;
     }
     if (!journey) {
-      setView({ ...demo, error: null });
+      setView({ ...demoView(), error: null });
       return;
     }
 
@@ -82,7 +94,7 @@ export function useJourney(requestedId?: string | null): JourneyView {
       .order("position");
 
     if (stageError) {
-      setView({ ...demo, error: friendlyError(stageError.message) });
+      setView({ ...demoView(), error: friendlyError(stageError.message) });
       return;
     }
 
@@ -106,26 +118,44 @@ export function useJourney(requestedId?: string | null): JourneyView {
   useEffect(() => { void load(); }, [load]);
 
   const setStageStatus = useCallback(async (stageId: string, status: JourneyStatus) => {
-    if (!supabase || !user) return "Sign in to update journey stages.";
-    const { error } = await supabase
-      .from("journey_stages")
-      .update({ status, completed_at: status === "complete" ? new Date().toISOString() : null })
-      .eq("id", stageId);
-    if (error) return friendlyError(error.message);
-    if (status === "complete") {
+    if (view.isDemo) {
       const index = view.steps.findIndex((step) => step.id === stageId);
-      const next = view.steps[index + 1];
-      if (next?.id && next.status === "upcoming") {
-        const { error: nextError } = await supabase
-          .from("journey_stages")
-          .update({ status: "current", completed_at: null })
-          .eq("id", next.id);
-        if (nextError) return friendlyError(nextError.message);
-      }
+      if (index < 0) return "We couldn't find that stage.";
+      const steps = view.steps.map((step, stepIndex) => {
+        if (status === "complete") {
+          if (stepIndex <= index) return { ...step, status: "complete" as const };
+          if (stepIndex === index + 1) return { ...step, status: "current" as const };
+          return { ...step, status: "upcoming" as const };
+        }
+        if (stepIndex < index) return { ...step, status: "complete" as const };
+        if (stepIndex === index) return { ...step, status: "current" as const };
+        return { ...step, status: "upcoming" as const };
+      });
+      window.localStorage.setItem(DEMO_STAGE_KEY, JSON.stringify(Object.fromEntries(steps.map((step) => [step.id, step.status]))));
+      setView((current) => ({ ...current, steps }));
+      return null;
+    }
+    if (!supabase || !user) return "Sign in to update journey stages.";
+    const index = view.steps.findIndex((step) => step.id === stageId);
+    if (index < 0) return "We couldn't find that stage.";
+    const completeIds = view.steps.slice(0, status === "complete" ? index + 1 : index).map((step) => step.id).filter((id): id is string => Boolean(id));
+    const currentId = status === "complete" ? view.steps[index + 1]?.id : stageId;
+    const upcomingIds = view.steps.slice(status === "complete" ? index + 2 : index + 1).map((step) => step.id).filter((id): id is string => Boolean(id));
+    if (completeIds.length) {
+      const { error } = await supabase.from("journey_stages").update({ status: "complete", completed_at: new Date().toISOString() }).in("id", completeIds);
+      if (error) return friendlyError(error.message);
+    }
+    if (currentId) {
+      const { error } = await supabase.from("journey_stages").update({ status: "current", completed_at: null }).eq("id", currentId);
+      if (error) return friendlyError(error.message);
+    }
+    if (upcomingIds.length) {
+      const { error } = await supabase.from("journey_stages").update({ status: "upcoming", completed_at: null }).in("id", upcomingIds);
+      if (error) return friendlyError(error.message);
     }
     await load();
     return null;
-  }, [load, user, view.steps]);
+  }, [load, user, view.isDemo, view.steps]);
 
   return { ...view, refresh: load, setStageStatus };
 }

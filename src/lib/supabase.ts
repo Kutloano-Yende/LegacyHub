@@ -60,6 +60,7 @@ export type TaskRow = {
   stage_id: string | null;
   label: string;
   done: boolean;
+  due_date: string | null;
   created_at: string;
 };
 
@@ -79,6 +80,38 @@ export type FamilyMemberRow = {
   created_at: string;
 };
 
+export type DocumentRow = {
+  id: string;
+  journey_id: string;
+  stage_id: string | null;
+  name: string;
+  category: "Identity" | "Estate" | "Benefits" | "Insurance" | "Property";
+  status: "uploaded" | "missing";
+  storage_path: string;
+  mime_type: string | null;
+  size_bytes: number | null;
+  uploaded_by: string | null;
+  created_at: string;
+};
+
+export type GuideMessageRow = {
+  id: string;
+  journey_id: string;
+  role: "guide" | "user";
+  body: string;
+  created_at: string;
+};
+
+export type NotificationRow = {
+  id: string;
+  journey_id: string;
+  title: string;
+  detail: string;
+  due_at: string | null;
+  dismissed_at: string | null;
+  created_at: string;
+};
+
 /** Postgres errors are precise but not kind. Translate the ones users can hit. */
 export function friendlyError(message: string): string {
   const m = message.toLowerCase();
@@ -93,6 +126,9 @@ export function friendlyError(message: string): string {
   if (m.includes("failed to fetch")) return "We couldn't reach the server. Check your connection and try again.";
   if (m.includes("row-level security") || m.includes("permission denied")) return "You don't have permission to change that record.";
   if (m.includes("duplicate key")) return "That record already exists.";
+  if (m.includes("payload too large") || m.includes("maximum allowed size")) return "That file is too large. Upload a file smaller than 10 MB.";
+  if (m.includes("mime type") || m.includes("invalid file type")) return "Use a PDF, JPG or PNG file.";
+  if (m.includes("bucket") && m.includes("not found")) return "Secure document storage is not available in this environment yet.";
   if (m.includes("not found")) return "We couldn't find that record. It may have been removed.";
   return message;
 }

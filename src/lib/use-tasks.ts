@@ -2,22 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { friendlyError, supabase, type TaskRow } from "@/lib/supabase";
 
-const demoLabels = [
-  "Upload the certified ID copy for the Master's Office",
-  "Confirm executor details with the attorney",
-  "Call the retirement fund for the membership number",
+const demoTasks: JourneyTask[] = [
+  { id: "demo-0", label: "Upload the certified ID copy for the Master's Office", done: true, dueDate: "2026-08-04", isDemo: true },
+  { id: "demo-1", label: "Confirm executor details with the attorney", done: false, dueDate: "2026-08-05", isDemo: true },
+  { id: "demo-2", label: "Call the retirement fund for the membership number", done: false, dueDate: "2026-08-08", isDemo: true },
 ];
 
 export type JourneyTask = {
   id: string;
   label: string;
   done: boolean;
+  dueDate?: string | null;
   isDemo?: boolean;
 };
 
 export function useTasks(journeyId: string | null, isDemo: boolean) {
   const { user } = useAuth();
-  const initialDemo = useMemo<JourneyTask[]>(() => demoLabels.map((label, index) => ({ id: `demo-${index}`, label, done: false, isDemo: true })), []);
+  const initialDemo = useMemo<JourneyTask[]>(() => demoTasks.map((task) => ({ ...task })), []);
   const [tasks, setTasks] = useState<JourneyTask[]>(initialDemo);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +33,7 @@ export function useTasks(journeyId: string | null, isDemo: boolean) {
     setLoading(true);
     const { data, error: queryError } = await supabase
       .from("tasks")
-      .select("id,journey_id,stage_id,label,done,created_at")
+      .select("id,journey_id,stage_id,label,done,due_date,created_at")
       .eq("journey_id", journeyId)
       .order("created_at");
     setLoading(false);
@@ -40,28 +41,28 @@ export function useTasks(journeyId: string | null, isDemo: boolean) {
       setError(friendlyError(queryError.message));
       return;
     }
-    setTasks((data as TaskRow[] | null)?.map((task) => ({ id: task.id, label: task.label, done: task.done })) ?? []);
+    setTasks((data as TaskRow[] | null)?.map((task) => ({ id: task.id, label: task.label, done: task.done, dueDate: task.due_date })) ?? []);
     setError(null);
   }, [initialDemo, isDemo, journeyId, user]);
 
   useEffect(() => { void load(); }, [load]);
 
-  async function add(label: string): Promise<string | null> {
+  async function add(label: string, dueDate?: string): Promise<string | null> {
     const clean = label.trim();
     if (clean.length < 3) return "Use at least 3 characters for the task.";
     if (clean.length > 180) return "Keep the task under 180 characters.";
     if (isDemo || !journeyId || !user || !supabase) {
-      setTasks((current) => [...current, { id: `demo-${crypto.randomUUID()}`, label: clean, done: false, isDemo: true }]);
+      setTasks((current) => [...current, { id: `demo-${crypto.randomUUID()}`, label: clean, done: false, dueDate: dueDate || null, isDemo: true }]);
       return null;
     }
     const { data, error: insertError } = await supabase
       .from("tasks")
-      .insert({ journey_id: journeyId, label: clean, done: false })
-      .select("id,journey_id,stage_id,label,done,created_at")
+      .insert({ journey_id: journeyId, label: clean, done: false, due_date: dueDate || null })
+      .select("id,journey_id,stage_id,label,done,due_date,created_at")
       .single();
     if (insertError) return friendlyError(insertError.message);
     const task = data as TaskRow;
-    setTasks((current) => [...current, { id: task.id, label: task.label, done: task.done }]);
+    setTasks((current) => [...current, { id: task.id, label: task.label, done: task.done, dueDate: task.due_date }]);
     return null;
   }
 

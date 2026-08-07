@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Info, Lock } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { supabase, friendlyError } from "@/lib/supabase";
@@ -15,6 +15,8 @@ const DRAFT_KEY = "legacyhub-journey-draft";
 export function StartPage() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const editId = params.get("edit");
 
   const [name, setName] = useState("");
   const [idNumber, setIdNumber] = useState("");
@@ -26,6 +28,7 @@ export function StartPage() {
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loadingCase, setLoadingCase] = useState(Boolean(editId));
 
   // Validate the ID as they type so the derived birth date can be shown back —
   // seeing "Born 1 January 1980" is the fastest way to catch a transposed digit.
@@ -33,6 +36,7 @@ export function StartPage() {
   const dob = idResult?.valid ? idResult.details.dateOfBirth : undefined;
 
   useEffect(() => {
+    if (editId) return;
     const raw = sessionStorage.getItem(DRAFT_KEY);
     if (!raw) return;
     try {
@@ -45,7 +49,27 @@ export function StartPage() {
     } catch {
       sessionStorage.removeItem(DRAFT_KEY);
     }
-  }, []);
+  }, [editId]);
+
+  useEffect(() => {
+    if (!editId || authLoading) return;
+    if (!user || !supabase) {
+      navigate(`/signin?next=${encodeURIComponent(`/start?edit=${editId}`)}`, { replace: true });
+      return;
+    }
+    let active = true;
+    void supabase.from("journeys").select("deceased_name,deceased_id_number,province,date_of_death,relationship").eq("id", editId).single().then(({ data, error }) => {
+      if (!active) return;
+      setLoadingCase(false);
+      if (error) { setFormError(friendlyError(error.message)); return; }
+      setName(String(data.deceased_name ?? ""));
+      setIdNumber(String(data.deceased_id_number ?? ""));
+      setProvince(String(data.province ?? ""));
+      setDateOfDeath(String(data.date_of_death ?? ""));
+      setRelationship(String(data.relationship ?? ""));
+    });
+    return () => { active = false; };
+  }, [authLoading, editId, navigate, user]);
 
   function validate(): Errors {
     const e: Errors = {};
@@ -78,9 +102,7 @@ export function StartPage() {
     }
 
     setBusy(true);
-    const { data, error } = await supabase
-      .from("journeys")
-      .insert({
+    const payload = {
         owner_id: user.id,
         deceased_name: name.trim(),
         deceased_id_number: idNumber.replace(/\s|-/g, ""),
@@ -88,14 +110,16 @@ export function StartPage() {
         province,
         date_of_death: dateOfDeath,
         relationship,
-      })
-      .select("id")
-      .single();
+      };
+    const query = editId
+      ? supabase.from("journeys").update(payload).eq("id", editId)
+      : supabase.from("journeys").insert(payload);
+    const { data, error } = await query.select("id").single();
     setBusy(false);
 
     if (error) { setFormError(friendlyError(error.message)); return; }
     sessionStorage.removeItem(DRAFT_KEY);
-    navigate(`/journey?id=${data.id}`);
+    navigate(`/dashboard?id=${data.id}`);
   }
 
   function fieldError(f: Field) {
@@ -109,13 +133,12 @@ export function StartPage() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="mx-auto w-full max-w-[30rem]"
       >
-        <p className="eyebrow">Start a journey</p>
+        <p className="eyebrow">{editId ? "Edit recovery case" : "Start a journey"}</p>
         <h1 className="mt-3 text-balance font-display text-4xl font-semibold leading-[1.1]">
-          Let's start with who you've lost.
+          {editId ? "Keep the case details accurate." : "Let's start with who you've lost."}
         </h1>
         <p className="mt-4 text-[15px] leading-7 text-black/55">
-          Five short questions. We'll build a timeline for the estate, the province and the institutions involved —
-          nothing else is asked of you today.
+          {editId ? "Update the information used across the dashboard, document vault and Family Guide." : "Five short questions. We'll build a timeline for the estate, the province and the institutions involved — nothing else is asked of you today."}
         </p>
 
         <form onSubmit={onSubmit} noValidate className="mt-9 space-y-5">
@@ -208,8 +231,8 @@ export function StartPage() {
             <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-[13px] leading-5 text-[#b5544a]">{formError}</p>
           )}
 
-          <Button type="submit" size="lg" className="w-full" disabled={busy || authLoading}>
-            {busy ? "Building your journey…" : "Create the journey"}
+          <Button type="submit" size="lg" className="w-full" disabled={busy || authLoading || loadingCase}>
+            {busy ? "Saving the journey…" : loadingCase ? "Loading case…" : editId ? "Save case details" : "Create the journey"}
             {!busy && <ArrowRight size={16} />}
           </Button>
 

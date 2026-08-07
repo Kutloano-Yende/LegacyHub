@@ -44,7 +44,7 @@ export function JourneyPage() {
   const stage = journeySteps[selected];
 
   async function changeStageStatus() {
-    if (!stage.id || isDemo) return;
+    if (!stage.id) return;
     setSaving(true);
     setActionError(null);
     const result = await setStageStatus(stage.id, stage.status === "complete" ? "current" : "complete");
@@ -195,7 +195,7 @@ export function JourneyPage() {
             <p className="eyebrow mt-5 text-black/35">What happens next</p>
             <p className="mt-2 text-sm leading-6 text-black/55">{stage.nextStep}</p>
 
-            {!isDemo && stage.id && (
+            {stage.id && (
               <Button size="sm" variant={stage.status === "complete" ? "outline" : "default"} className="mt-5 w-full" onClick={changeStageStatus} disabled={saving}>
                 {stage.status === "complete" && <RotateCcw size={14} />}
                 {saving ? "Saving…" : stage.status === "complete" ? "Reopen this stage" : "Mark stage complete"}

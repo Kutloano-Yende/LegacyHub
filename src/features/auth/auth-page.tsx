@@ -18,16 +18,16 @@ const demoSteps = [
   "Loading Documents…",
 ];
 
-function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+function safeNext(value: string | null, fallback: string): string {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : fallback;
 }
 
 export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
   const { signIn, signUp, user, loading, available } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = safeNext(params.get("next"));
   const isSignup = mode === "signup";
+  const next = safeNext(params.get("next"), isSignup ? "/start" : "/dashboard");
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");

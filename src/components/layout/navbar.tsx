@@ -1,4 +1,4 @@
-import { Menu, X } from "lucide-react";
+import { FolderLock, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Brand } from "@/components/shared/brand";
@@ -15,9 +15,11 @@ const marketingLinks = [
 ];
 
 const appLinks = [
-  { to: "/journey", label: "Journey" },
+  { to: "/journey", label: "Recovery Journey" },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/guide", label: "Family Guide" },
+  { to: "/documents", label: "Documents" },
+  { to: "/benefits", label: "Benefits" },
   { to: "/resources", label: "Resources" },
 ];
 
@@ -114,6 +116,7 @@ export function Navbar() {
           ) : (
             <Button className="mt-2 w-full" asChild><Link to="/start">Start a Journey</Link></Button>
           )}
+          {!user && !marketing && <Link to="/profile?demo=1" className="mt-2 flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium"><FolderLock size={15}/> Demo profile</Link>}
         </nav>
       )}
     </header>
