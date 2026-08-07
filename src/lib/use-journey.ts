@@ -9,6 +9,9 @@ export type JourneyView = {
   province: string;
   reference: string;
   dateOfDeath: string;
+  /** Raw values the submission flow needs; display strings above are formatted. */
+  idNumber: string;
+  dateOfDeathISO: string;
   relationship: string;
   steps: JourneyStep[];
   isDemo: boolean;
@@ -36,6 +39,8 @@ function demoView(): Omit<JourneyView, "refresh" | "setStageStatus"> { return {
   province: demoCase.province,
   reference: demoCase.caseReference,
   dateOfDeath: demoCase.dateOfDeath,
+  idNumber: "8001015009087",
+  dateOfDeathISO: new Date().toISOString().slice(0, 10),
   relationship: "Spouse or partner",
   steps: demoSteps(),
   isDemo: true,
@@ -107,6 +112,8 @@ export function useJourney(requestedId?: string | null): JourneyView {
       dateOfDeath: new Date(`${journey.date_of_death}T00:00:00`).toLocaleDateString("en-ZA", {
         day: "numeric", month: "long", year: "numeric",
       }),
+      idNumber: journey.deceased_id_number,
+      dateOfDeathISO: journey.date_of_death,
       relationship: journey.relationship,
       steps: mappedStages.length ? mappedStages : journeySteps,
       isDemo: false,

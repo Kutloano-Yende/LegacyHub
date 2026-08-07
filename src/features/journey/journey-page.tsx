@@ -10,6 +10,9 @@ import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { type JourneyStatus } from "@/data/mock";
 import { useJourney } from "@/lib/use-journey";
 import { DemoBanner } from "@/components/shared/demo-banner";
+import { SubmitDialog } from "@/features/journey/submit-dialog";
+import { useJourneySubmissions, STATUS_LABEL } from "@/lib/use-submissions";
+import { Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const statusLabel: Record<JourneyStatus, string> = {
@@ -27,7 +30,9 @@ function guideTip(index: number) {
 
 export function JourneyPage() {
   const [params] = useSearchParams();
-  const { name, reference, steps: journeySteps, isDemo, loading, error, setStageStatus } = useJourney(params.get("id"));
+  const { name, reference, province, idNumber, dateOfDeathISO, journeyId, steps: journeySteps, isDemo, loading, error, setStageStatus, refresh } = useJourney(params.get("id"));
+  const { rows: submissions, refresh: refreshSubmissions } = useJourneySubmissions(journeyId);
+  const [submitOpen, setSubmitOpen] = useState(false);
   const currentIndex = journeySteps.findIndex((s) => s.status === "current");
   const [selected, setSelected] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -202,6 +207,24 @@ export function JourneyPage() {
               </Button>
             )}
             {actionError && <p role="alert" className="mt-3 text-xs leading-5 text-[#b5544a]">{actionError}</p>}
+            {(() => {
+              const sub = submissions.find((r) => r.stage_id && r.stage_id === stage.id);
+              if (sub) {
+                return (
+                  <div className="mt-4 rounded-2xl border border-harbor-600/15 bg-harbor-50 p-4">
+                    <p className="record text-[10.5px] font-medium text-harbor-600">{sub.reference}</p>
+                    <p className="mt-1 text-[13px] font-semibold">{STATUS_LABEL[sub.status]}</p>
+                    {sub.officer_note && <p className="mt-1.5 text-[12px] leading-5 text-black/55">{sub.officer_note}</p>}
+                  </div>
+                );
+              }
+              return (
+                <Button size="sm" className="mt-4 w-full" disabled={isDemo} onClick={() => setSubmitOpen(true)}>
+                  <Send size={14} /> Send to an institution
+                </Button>
+              );
+            })()}
+            {isDemo && <p className="mt-2 text-[11px] leading-4 text-black/40">Start your own journey to send documents to real institutions.</p>}
             <Button size="sm" variant="ghost" className="mt-2 w-full" asChild><Link to="/guide">Ask the Guide about this stage</Link></Button>
           </Card>
 
@@ -217,6 +240,16 @@ export function JourneyPage() {
           </p>
         </aside>
       </div>
+    <SubmitDialog
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+        onSubmitted={() => { void refresh(); void refreshSubmissions(); }}
+        journeyId={journeyId}
+        stageId={stage.id}
+        stageTitle={stage.title}
+        subject={{ name, idNumber, province, dateOfDeath: dateOfDeathISO }}
+        documents={stage.documents}
+      />
     </div>
   );
 }
