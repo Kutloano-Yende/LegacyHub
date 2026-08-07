@@ -6,6 +6,7 @@ import {
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { demoCase, journeySteps } from "@/data/mock";
 import { cn } from "@/lib/utils";
 
 const rise = {
@@ -15,14 +16,19 @@ const rise = {
   transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const },
 };
 
-const preview = [
-  { label: "Death registered", meta: "Home Affairs", state: "done" },
-  { label: "Death certificate issued", meta: "3 days", state: "done" },
-  { label: "Funeral arrangements", meta: "Completed", state: "done" },
-  { label: "Estate reported to the Master", meta: "~14 working days", state: "active" },
-  { label: "Retirement & group benefits", meta: "Not started", state: "next" },
-  { label: "Property transfer", meta: "Not started", state: "next" },
-];
+/**
+ * The hero card shows the same estate the app opens on, so clicking through
+ * from the landing page lands on a journey the visitor already recognises.
+ */
+const heroProgress = Math.round(
+  (journeySteps.filter((s) => s.status === "complete").length / journeySteps.length) * 100,
+);
+const heroStage = journeySteps.findIndex((s) => s.status === "current") + 1;
+const preview = journeySteps.slice(0, 6).map((s) => ({
+  label: s.title,
+  meta: s.status === "upcoming" ? "Not started" : s.date,
+  state: s.status === "complete" ? "done" : s.status === "current" ? "active" : "next",
+}));
 
 const mission = [
   { icon: Landmark, title: "Government, decoded", copy: "Home Affairs and the Master of the High Court, explained in the order you actually need them — with the exact forms, offices and documents for your province." },
@@ -86,15 +92,15 @@ export function LandingPage() {
               <div className="p-6">
                 <div className="flex items-end justify-between">
                   <div>
-                    <p className="font-display text-lg font-semibold">Journey for Thabo Nkosi</p>
-                    <p className="record mt-0.5 text-[11px] text-black/40">Stage 4 of 9 · started 14 March</p>
+                    <p className="font-display text-lg font-semibold">Journey for {demoCase.name}</p>
+                    <p className="record mt-0.5 text-[11px] text-black/40">Stage {heroStage} of {journeySteps.length} · {demoCase.province}</p>
                   </div>
-                  <span className="record font-display text-3xl font-semibold text-harbor-600">62%</span>
+                  <span className="record font-display text-3xl font-semibold text-harbor-600">{heroProgress}%</span>
                 </div>
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-black/[.06]">
                   <motion.div
                     className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400"
-                    initial={{ width: 0 }} animate={{ width: "62%" }}
+                    initial={{ width: 0 }} animate={{ width: `${heroProgress}%` }}
                     transition={{ duration: 0.9, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
