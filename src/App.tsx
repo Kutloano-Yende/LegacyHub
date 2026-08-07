@@ -2,7 +2,8 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/app-layout";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
-import { AuthProvider } from "@/lib/auth";
+import { AuthProvider } from "@/lib/auth-provider";
+import { ProtectedRoute } from "@/components/auth/protected-route";
 
 const LandingPage = lazy(() => import("@/features/home/landing-page").then(m => ({ default: m.LandingPage })));
 const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page").then(m => ({ default: m.DashboardPage })));
@@ -27,7 +28,9 @@ export default function App() {
             <Route path="journey" element={<JourneyPage />} />
             <Route path="guide" element={<GuidePage />} />
             <Route path="resources" element={<ResourcesPage />} />
-            <Route path="profile" element={<ProfilePage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="profile" element={<ProfilePage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

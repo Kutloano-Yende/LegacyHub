@@ -1,10 +1,10 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 
 /** Marketing nav jumps within the landing page; app nav switches surfaces. */
 const marketingLinks = [
@@ -24,11 +24,17 @@ const appLinks = [
 export function Navbar() {
   const { pathname } = useLocation();
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const marketing = pathname === "/";
   const [open, setOpen] = useState(false);
 
   // A route change should never leave the mobile sheet hanging open.
   useEffect(() => setOpen(false), [pathname]);
+
+  async function handleSignOut() {
+    const result = await signOut();
+    if (!result.error) navigate("/", { replace: true });
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-black/[.06] bg-cream/85 backdrop-blur-xl">
@@ -70,7 +76,7 @@ export function Navbar() {
           {user ? (
             <>
               <Button variant="ghost" asChild><Link to="/profile">Profile</Link></Button>
-              <Button variant="outline" onClick={() => signOut()}>Sign out</Button>
+              <Button variant="outline" onClick={handleSignOut}>Sign out</Button>
             </>
           ) : (
             <>
@@ -104,7 +110,7 @@ export function Navbar() {
             ),
           )}
           {user ? (
-            <Button className="mt-2 w-full" variant="outline" onClick={() => signOut()}>Sign out</Button>
+            <Button className="mt-2 w-full" variant="outline" onClick={handleSignOut}>Sign out</Button>
           ) : (
             <Button className="mt-2 w-full" asChild><Link to="/start">Start a Journey</Link></Button>
           )}

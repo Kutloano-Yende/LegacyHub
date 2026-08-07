@@ -4,18 +4,22 @@ import { ArrowRight, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Brand } from "@/components/shared/brand";
-import { useAuth } from "@/lib/auth";
+import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/utils";
 
 type Errors = Partial<Record<"fullName" | "email" | "password", string>>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+function safeNext(value: string | null): string {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+}
+
 export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
   const { signIn, signUp, user, loading, available } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get("next") ?? "/dashboard";
+  const next = safeNext(params.get("next"));
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -48,8 +52,8 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
 
     setBusy(true);
     const result = isSignup
-      ? await signUp(email.trim(), password, fullName.trim())
-      : await signIn(email.trim(), password);
+      ? await signUp(email.trim().toLowerCase(), password, fullName.trim(), `${window.location.origin}${next}`)
+      : await signIn(email.trim().toLowerCase(), password);
     setBusy(false);
 
     if (result.error) { setFormError(result.error); return; }
@@ -58,6 +62,10 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
       return;
     }
     navigate(next, { replace: true });
+  }
+
+  if (loading) {
+    return <Shell><p role="status" className="text-center text-sm text-black/50">Checking your account…</p></Shell>;
   }
 
   if (confirmSent) {
