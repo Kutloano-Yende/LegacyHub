@@ -1,6 +1,6 @@
 # LegacyHub
 
-A calm, compassionate recovery-support experience for families. Built as a production-ready frontend foundation with mock data and clean feature-based architecture.
+A premium AI-powered guidance platform that helps South African families organise everything that comes after the death of a loved one. This prototype uses one consistent demonstration case and mock institutional data throughout.
 
 ## Stack
 
