@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { Brand } from "@/components/shared/brand";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/lib/auth";
 
 /** Marketing nav jumps within the landing page; app nav switches surfaces. */
 const marketingLinks = [
@@ -22,6 +23,7 @@ const appLinks = [
 
 export function Navbar() {
   const { pathname } = useLocation();
+  const { user, signOut } = useAuth();
   const marketing = pathname === "/";
   const [open, setOpen] = useState(false);
 
@@ -65,15 +67,15 @@ export function Navbar() {
         )}
 
         <div className="hidden items-center gap-2 lg:flex">
-          {marketing ? (
+          {user ? (
             <>
-              <Button variant="ghost" asChild><Link to="/dashboard">Sign in</Link></Button>
-              <Button asChild><Link to="/journey">Start a Journey</Link></Button>
+              <Button variant="ghost" asChild><Link to="/profile">Profile</Link></Button>
+              <Button variant="outline" onClick={() => signOut()}>Sign out</Button>
             </>
           ) : (
             <>
-              <Button variant="ghost" asChild><Link to="/profile">Profile</Link></Button>
-              <Button asChild><Link to="/dashboard">Open case</Link></Button>
+              <Button variant="ghost" asChild><Link to="/signin">Sign in</Link></Button>
+              <Button asChild><Link to="/start">Start a Journey</Link></Button>
             </>
           )}
         </div>
@@ -101,9 +103,11 @@ export function Navbar() {
               </NavLink>
             ),
           )}
-          <Button className="mt-2 w-full" asChild>
-            <Link to={marketing ? "/journey" : "/dashboard"}>{marketing ? "Start a Journey" : "Open case"}</Link>
-          </Button>
+          {user ? (
+            <Button className="mt-2 w-full" variant="outline" onClick={() => signOut()}>Sign out</Button>
+          ) : (
+            <Button className="mt-2 w-full" asChild><Link to="/start">Start a Journey</Link></Button>
+          )}
         </nav>
       )}
     </header>

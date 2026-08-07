@@ -69,7 +69,7 @@ export function LandingPage() {
               into one calm, guided journey — so you always know what's next, what it needs, and how long it takes.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Button size="lg" asChild><Link to="/journey">Start a Journey <ArrowRight size={17} /></Link></Button>
+              <Button size="lg" asChild><Link to="/start">Start a Journey <ArrowRight size={17} /></Link></Button>
               <Button size="lg" variant="outline" asChild><Link to="/dashboard">See a live journey</Link></Button>
             </div>
             <p className="record mt-5 text-[11px] text-black/40">Free to use · POPIA-compliant · No card required</p>
@@ -290,7 +290,7 @@ export function LandingPage() {
             <p className="mx-auto mt-5 max-w-lg text-[17px] leading-8 text-black/55">
               Start a journey in under two minutes. We'll take it from there, one step at a time.
             </p>
-            <Button size="lg" className="mt-8" asChild><Link to="/journey">Start a Journey <ArrowRight size={17} /></Link></Button>
+            <Button size="lg" className="mt-8" asChild><Link to="/start">Start a Journey <ArrowRight size={17} /></Link></Button>
             <p className="record mt-4 text-[10px] text-black/35">Prototype experience · Institutional results shown are demonstration data</p>
           </div>
         </motion.div>

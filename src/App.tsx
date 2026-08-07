@@ -2,12 +2,36 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/layout/app-layout";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
+import { AuthProvider } from "@/lib/auth";
 
-const LandingPage = lazy(() => import("@/features/home/landing-page").then(module => ({ default: module.LandingPage })));
-const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page").then(module => ({ default: module.DashboardPage })));
-const JourneyPage = lazy(() => import("@/features/journey/journey-page").then(module => ({ default: module.JourneyPage })));
-const GuidePage = lazy(() => import("@/features/guide/guide-page").then(module => ({ default: module.GuidePage })));
-const ResourcesPage = lazy(() => import("@/features/resources/resources-page").then(module => ({ default: module.ResourcesPage })));
-const ProfilePage = lazy(() => import("@/features/profile/profile-page").then(module => ({ default: module.ProfilePage })));
+const LandingPage = lazy(() => import("@/features/home/landing-page").then(m => ({ default: m.LandingPage })));
+const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page").then(m => ({ default: m.DashboardPage })));
+const JourneyPage = lazy(() => import("@/features/journey/journey-page").then(m => ({ default: m.JourneyPage })));
+const StartPage = lazy(() => import("@/features/journey/start-page").then(m => ({ default: m.StartPage })));
+const GuidePage = lazy(() => import("@/features/guide/guide-page").then(m => ({ default: m.GuidePage })));
+const ResourcesPage = lazy(() => import("@/features/resources/resources-page").then(m => ({ default: m.ResourcesPage })));
+const ProfilePage = lazy(() => import("@/features/profile/profile-page").then(m => ({ default: m.ProfilePage })));
+const AuthPage = lazy(() => import("@/features/auth/auth-page").then(m => ({ default: m.AuthPage })));
 
-export default function App(){return <Suspense fallback={<div className="page-shell py-16"><LoadingSkeleton/></div>}><Routes><Route element={<AppLayout/>}><Route index element={<LandingPage/>}/><Route path="dashboard" element={<DashboardPage/>}/><Route path="journey" element={<JourneyPage/>}/><Route path="guide" element={<GuidePage/>}/><Route path="resources" element={<ResourcesPage/>}/><Route path="profile" element={<ProfilePage/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Route></Routes></Suspense>}
+export default function App() {
+  return (
+    <AuthProvider>
+      <Suspense fallback={<div className="page-shell py-16"><LoadingSkeleton /></div>}>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<LandingPage />} />
+            <Route path="signin" element={<AuthPage mode="signin" />} />
+            <Route path="signup" element={<AuthPage mode="signup" />} />
+            <Route path="start" element={<StartPage />} />
+            <Route path="dashboard" element={<DashboardPage />} />
+            <Route path="journey" element={<JourneyPage />} />
+            <Route path="guide" element={<GuidePage />} />
+            <Route path="resources" element={<ResourcesPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </AuthProvider>
+  );
+}
