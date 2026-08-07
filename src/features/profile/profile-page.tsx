@@ -113,6 +113,7 @@ export function ProfilePage() {
     <div className="page-shell py-12 sm:py-16">
       <PageHeading eyebrow="Family workspace" title="Profile & case access" description="Manage who is part of this journey, what each person can see, and your account data." />
       {(error || family.error) && <p role="alert" className="mt-6 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#9c4a43]">{error ?? family.error}</p>}
+      {journey.error && <p role="alert" className="mt-4 rounded-2xl bg-ember-50 px-4 py-3 text-sm text-black/60">{journey.error} Showing the built-in example case where possible.</p>}
       {message && <p role="status" className="mt-6 rounded-2xl bg-fynbos-50 px-4 py-3 text-sm text-fynbos-600">{message}</p>}
 
       <div className="mt-12 grid gap-6 lg:grid-cols-[15rem_1fr]">

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, LockKeyhole, MessageCircleHeart, Plus, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowUp, LockKeyhole, MessageCircleHeart, Plus, Sparkles, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
@@ -46,6 +46,7 @@ export function GuidePage() {
   const [thinking, setThinking] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [initialized, setInitialized] = useState(false);
+  const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
   const endRef = useRef<HTMLDivElement>(null);
   const fallback = `I can help with anything on ${journey.name}'s journey — the documents each office wants, how long a stage usually takes, or what to do next. In this prototype I answer from a fixed script rather than a live model, so try one of the suggested questions for the fullest answer.`;
 
@@ -55,6 +56,16 @@ export function GuidePage() {
   }, [current, journey.steps]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, thinking]);
+  useEffect(() => {
+    const goOnline = () => setOffline(false);
+    const goOffline = () => setOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
   useEffect(() => {
     if (journey.loading || initialized) return;
     setMessages([{ role: "guide", text: introMessage() }]);
@@ -71,8 +82,11 @@ export function GuidePage() {
     setThinking(true);
     // A short pause reads as considering rather than querying.
     window.setTimeout(() => {
-      const hit = repliesFor(current).find((r) => r.match.test(q));
-      setMessages((m) => [...m, { role: "guide", text: hit ? hit.text : fallback }]);
+      const hit = offline ? undefined : repliesFor(current).find((r) => r.match.test(q));
+      const response = offline
+        ? "You’re offline, so LegacyHub can’t contact an AI service. The built-in journey guide is still available: open the current stage to see its documents, typical timing and next step."
+        : hit ? hit.text : fallback;
+      setMessages((m) => [...m, { role: "guide", text: response }]);
       setThinking(false);
     }, 700);
   }
@@ -96,7 +110,7 @@ export function GuidePage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-base font-semibold">Family Guide</h1>
-                  <StatusBadge tone="neutral">Scripted</StatusBadge>
+                  <StatusBadge tone="neutral">{offline ? "Offline fallback" : "Demo guidance"}</StatusBadge>
                 </div>
                 <p className="record flex items-center gap-1.5 truncate text-[10.5px] text-black/40">
                   <span className="size-1.5 rounded-full bg-fynbos-500" /> Journey for {journey.name}
@@ -112,6 +126,8 @@ export function GuidePage() {
               a live model, and are not legal, financial or institutional confirmation.
             </p>
           </div>
+          {journey.error && <p role="alert" className="mx-5 mt-4 flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs leading-5 text-[#9c4a43]"><AlertCircle size={14} className="mt-0.5 shrink-0" />{journey.error} Using the example journey instead.</p>}
+          {offline && <p role="status" className="mx-5 mt-4 flex items-start gap-2 rounded-xl bg-ember-50 px-3 py-2.5 text-xs leading-5 text-black/60"><WifiOff size={14} className="mt-0.5 shrink-0 text-ember-500" />Offline fallback is active. Your messages stay in this browser and guide responses use the built-in demo.</p>}
 
           <div className="flex-1 overflow-auto px-4 py-7 sm:px-10">
             <div className="mx-auto flex max-w-2xl flex-col gap-4">

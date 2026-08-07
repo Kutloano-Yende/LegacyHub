@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertCircle, ArrowRight, Check, ChevronRight, Clock, FileUp, MessageCircleHeart, Plus, Sparkles, Trash2, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -36,6 +37,12 @@ export function DashboardPage() {
   const currentIndex = Math.max(0, journey.steps.findIndex((step) => step.status === "current"));
   const current = journey.steps[currentIndex];
   const caseMeta = useMemo(() => `${journey.province} · ${journey.relationship} · Died ${journey.dateOfDeath}`, [journey]);
+  const stageData = useMemo(() => journey.steps.map((step, index) => ({
+    name: `S${index + 1}`,
+    status: step.status,
+    value: step.status === "complete" ? 100 : step.status === "current" ? 55 : 0,
+  })), [journey.steps]);
+  const pendingTasks = tasks.filter((task) => !task.done).length;
 
   async function addTask(event: FormEvent) {
     event.preventDefault();
@@ -76,6 +83,12 @@ export function DashboardPage() {
       {journey.isDemo && <DemoBanner className="mt-8" />}
       {journey.error && <p role="alert" className="mt-5 flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-[#9c4a43]"><AlertCircle size={16} className="mt-0.5 shrink-0" />{journey.error} Showing demonstration data instead.</p>}
 
+      <section aria-label="Case statistics" className="mt-8 grid gap-3 sm:grid-cols-3">
+        <Card className="p-5 shadow-none"><p className="eyebrow">Stages complete</p><p className="record mt-2 text-2xl font-semibold">{completed}<span className="text-base text-black/35">/{journey.steps.length}</span></p></Card>
+        <Card className="p-5 shadow-none"><p className="eyebrow">Tasks remaining</p><p className="record mt-2 text-2xl font-semibold">{pendingTasks}<span className="text-base text-black/35"> open</span></p></Card>
+        <Card className="p-5 shadow-none"><p className="eyebrow">Family circle</p><p className="record mt-2 text-2xl font-semibold">{family.length}<span className="text-base text-black/35"> members</span></p></Card>
+      </section>
+
       <div className="mt-10 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card className="h-fit p-6 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -83,6 +96,19 @@ export function DashboardPage() {
             <StatusBadge tone="coral">In progress</StatusBadge>
           </div>
           <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]"><motion.div className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} /></div>
+          <div className="mt-7 rounded-2xl bg-cream/70 p-4">
+            <div className="flex items-center justify-between gap-3"><p className="eyebrow">Stage completion chart</p><p className="record text-[10px] text-black/40">Each bar shows stage readiness</p></div>
+            <div className="mt-3 h-36" aria-label="Recovery stage completion chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stageData} margin={{ top: 2, right: 2, left: -28, bottom: 0 }}>
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#737a76", fontSize: 10 }} />
+                  <YAxis domain={[0, 100]} ticks={[0, 50, 100]} axisLine={false} tickLine={false} tick={{ fill: "#929894", fontSize: 10 }} />
+                  <Tooltip cursor={{ fill: "rgba(24, 59, 61, .04)" }} formatter={(value) => [`${value ?? 0}%`, "Readiness"]} contentStyle={{ borderRadius: 14, border: "1px solid rgba(0,0,0,.08)", boxShadow: "0 8px 24px rgba(0,0,0,.08)", fontSize: 12 }} />
+                  <Bar dataKey="value" radius={[5, 5, 2, 2]} maxBarSize={22}>{stageData.map((entry) => <Cell key={entry.name} fill={entry.status === "complete" ? "#4e8a68" : entry.status === "current" ? "#d77b5f" : "#d7dcda"} />)}</Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
           <div className="mt-7">{journey.steps.map((step, index) => (
             <motion.div key={step.id ?? step.title} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.04, duration: 0.3 }} className="grid grid-cols-[1.75rem_1fr] gap-4">
               <div className="relative flex justify-center">{index < journey.steps.length - 1 && <span className={cn("absolute bottom-0 top-7 w-0.5", step.status === "complete" ? "bg-fynbos-500" : "bg-black/[.08]")} />}<span className={cn("relative z-10 grid size-7 place-items-center rounded-full border-2", step.status === "complete" && "border-fynbos-500 bg-fynbos-500 text-white", step.status === "current" && "border-ember-500 bg-ember-50 text-ember-500 ring-4 ring-ember-50", step.status === "upcoming" && "border-black/10 bg-white")}>{step.status === "complete" ? <Check size={13} /> : step.status === "current" ? <Clock size={13} /> : <span className="record text-[9px] text-black/30">{index + 1}</span>}</span></div>
@@ -97,7 +123,7 @@ export function DashboardPage() {
           <Card className="p-6">
             <div className="flex items-center justify-between"><p className="eyebrow">Tasks</p><StatusBadge tone="neutral">{tasks.filter((task) => task.done).length}/{tasks.length}</StatusBadge></div>
             {tasksLoading ? <p role="status" className="mt-4 text-sm text-black/45">Loading tasks…</p> : (
-              <div className="mt-3 space-y-3">{tasks.map((task) => <div key={task.id} className="group flex items-start gap-3"><button onClick={() => void toggleTask(task)} className="flex min-w-0 flex-1 items-start gap-3 text-left" aria-pressed={task.done}><span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors", task.done ? "border-fynbos-500 bg-fynbos-500 text-white" : "border-black/15 bg-white")}>{task.done && <Check size={12} />}</span><span className={cn("text-[13px] leading-6 transition-colors", task.done ? "text-black/35 line-through" : "text-black/65")}>{task.label}</span></button><button onClick={() => void removeTask(task)} aria-label={`Delete ${task.label}`} className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg text-black/20 transition hover:bg-red-50 hover:text-[#b5544a]"><Trash2 size={13} /></button></div>)}</div>
+              <div className="mt-3 space-y-3">{tasks.length ? tasks.map((task) => <div key={task.id} className="group flex items-start gap-3"><button onClick={() => void toggleTask(task)} className="flex min-w-0 flex-1 items-start gap-3 text-left" aria-pressed={task.done}><span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors", task.done ? "border-fynbos-500 bg-fynbos-500 text-white" : "border-black/15 bg-white")}>{task.done && <Check size={12} />}</span><span className={cn("text-[13px] leading-6 transition-colors", task.done ? "text-black/35 line-through" : "text-black/65")}>{task.label}</span></button><button onClick={() => void removeTask(task)} aria-label={`Delete ${task.label}`} className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg text-black/20 transition hover:bg-red-50 hover:text-[#b5544a]"><Trash2 size={13} /></button></div>) : <p className="rounded-xl bg-cream px-3 py-3 text-xs leading-5 text-black/45">No tasks yet. Add the next small action for your family.</p>}</div>
             )}
             <form onSubmit={addTask} className="mt-4 flex gap-2"><label className="sr-only" htmlFor="new-task">New task</label><input id="new-task" value={taskLabel} onChange={(event) => setTaskLabel(event.target.value)} placeholder="Add a family task" maxLength={180} className="h-10 min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 text-[13px] outline-none focus:border-harbor-400 focus:ring-4 focus:ring-harbor-50"/><Button type="submit" size="icon" disabled={taskBusy || !taskLabel.trim()} aria-label="Add task"><Plus size={15}/></Button></form>
             {(tasksError || taskActionError) && <p role="alert" className="mt-3 text-xs leading-5 text-[#b5544a]">{tasksError ?? taskActionError}</p>}
