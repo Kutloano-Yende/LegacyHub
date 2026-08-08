@@ -71,11 +71,21 @@ describe("serverless functions keep keys server-side", () => {
     expect(files.sort()).toEqual(["geocode.ts", "guide.ts", "places.ts"]);
   });
 
-  it.each(["guide.ts", "places.ts", "geocode.ts"])("%s reads its key from process.env only", (file) => {
+  it.each(["guide.ts", "places.ts", "geocode.ts"])("%s reads its credentials from process.env", (file) => {
     const src = readFileSync(join(api, file), "utf8");
     expect(src).toContain("process.env");
-    // A VITE_ prefix would inline the value into the client bundle.
-    expect(src).not.toMatch(/VITE_[A-Z_]*KEY/);
+  });
+
+  it.each(["guide.ts", "places.ts", "geocode.ts"])("%s never VITE_-prefixes a secret", (file) => {
+    // A VITE_ prefix inlines a value into the client bundle, so secrets must
+    // never carry it. VITE_SUPABASE_PUBLISHABLE_KEY is deliberately exempt: it
+    // is public by design and guarded by RLS, and guide.ts needs it to verify
+    // the caller's token.
+    const src = readFileSync(join(api, file), "utf8");
+    expect(src).not.toMatch(/VITE_[A-Z_]*(ANTHROPIC|OPENAI|MAPS|SERVICE_ROLE)[A-Z_]*/);
+    expect(src).not.toContain("VITE_ANTHROPIC");
+    expect(src).not.toContain("VITE_OPENAI");
+    expect(src).not.toContain("VITE_GOOGLE");
   });
 
   it.each(["guide.ts", "places.ts", "geocode.ts"])("%s degrades with 501 when unconfigured", (file) => {

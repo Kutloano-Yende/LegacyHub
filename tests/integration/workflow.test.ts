@@ -291,6 +291,11 @@ suite("LegacyHub family → institution workflow", () => {
         setTimeout(() => reject(new Error("subscribe timed out")), 15_000);
       });
 
+      // SUBSCRIBED means the channel is joined, not that server-side replication
+      // is already streaming to it. Mutating immediately races that setup and was
+      // the cause of this test intermittently missing the event.
+      await new Promise((r) => setTimeout(r, 1_500));
+
       // Approving stage 4 must reach the listener with no polling on its part.
       const { data: sub } = await family.from("submissions").insert({
         journey_id: journeyId, org_id: dhaId, stage_id: stageIds[3],
@@ -302,7 +307,7 @@ suite("LegacyHub family → institution workflow", () => {
 
       await officer.from("submissions").update({ status: "approved" }).eq("id", sub!.id);
 
-      await waitFor(async () => received.length > 0);
+      await waitFor(async () => received.length > 0, { timeout: 30_000 });
       expect(received.length).toBeGreaterThan(0);
 
       await listener.removeChannel(channel);

@@ -5,11 +5,8 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { journeySteps as demoSteps, type JourneyStep } from "@/data/mock";
+import { supabase } from "@/lib/supabase";
 import { useJourney } from "@/lib/use-journey";
-import { useTasks } from "@/lib/use-tasks";
-import { useDocuments } from "@/lib/use-documents";
-import { useJourneySubmissions } from "@/lib/use-submissions";
-import { buildCaseContext } from "@/lib/ai/context";
 import { useVoice } from "@/lib/use-voice";
 import { useGuideMessages } from "@/lib/use-guide-messages";
 
@@ -45,9 +42,6 @@ function repliesFor(current: JourneyStep): { match: RegExp; text: string }[] { r
 
 export function GuidePage() {
   const journey = useJourney();
-  const { tasks } = useTasks(journey.journeyId, journey.isDemo);
-  const vault = useDocuments(journey.journeyId, journey.isDemo);
-  const { rows: submissions } = useJourneySubmissions(journey.journeyId);
   // null until a request tells us whether a model key is configured server-side.
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
   const [speakReplies, setSpeakReplies] = useState(false);
@@ -82,26 +76,6 @@ export function GuidePage() {
   }, []);
   if (journey.loading || chat.loading) return <div className="page-shell py-16"><LoadingSkeleton /></div>;
 
-  /**
-   * Assemble only what this signed-in family member can already read. The ID
-   * number is deliberately excluded — see buildCaseContext.
-   */
-  function caseContext() {
-    return buildCaseContext({
-      journeyId: journey.journeyId,
-      isDemo: journey.isDemo,
-      deceasedName: journey.name,
-      province: journey.province,
-      reference: journey.reference,
-      dateOfDeath: journey.dateOfDeath,
-      relationship: journey.relationship,
-      steps: journey.steps,
-      tasks: tasks.map((t) => ({ label: t.label, done: t.done, dueDate: t.dueDate })),
-      documents: vault.documents.map((d) => ({ name: d.name, secured: d.status === "uploaded" })),
-      submissions,
-    });
-  }
-
   async function send(text = input) {
     const q = text.trim();
     if (!q || thinking) return;
@@ -121,11 +95,37 @@ export function GuidePage() {
         .slice(-10)
         .map((m) => ({ role: m.role === "guide" ? "assistant" as const : "user" as const, content: m.text }));
 
+      // The endpoint authenticates the caller and reads their case itself, under
+      // RLS. We deliberately no longer send context from the browser: a
+      // client-supplied context could be forged, and the server deriving it from
+      // the access token is what makes cross-account access impossible.
+      const { data: { session } } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+      if (!session) {
+        void chat.add("guide", "Please sign in to use the Family Guide — I read your case to answer, so I need to know who you are.");
+        setThinking(false);
+        return;
+      }
+
       const res = await fetch("/api/guide", {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: [...history, { role: "user", content: q }], context: caseContext() }),
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ messages: [...history, { role: "user", content: q }] }),
       });
+
+      if (res.status === 429) {
+        const body = (await res.json()) as { error?: string };
+        void chat.add("guide", body.error ?? "You've asked a lot of questions recently. Please try again shortly.");
+        setThinking(false);
+        return;
+      }
+      if (res.status === 401) {
+        void chat.add("guide", "Your session has expired. Please sign in again and I'll pick up where we left off.");
+        setThinking(false);
+        return;
+      }
 
       if (res.status === 501) {
         // No model key on this deployment. Fall back to the built-in guidance

@@ -71,6 +71,30 @@ describe("demo provider", () => {
     expect(hit?.label).toContain(expected);
   });
 
+  it("resolves every four-digit South African postal code", async () => {
+    // Reported bug: "1632" (Ekurhuleni) returned "we couldn't find that place".
+    // The old regex list simply had no pattern for it.
+    for (const code of ["1632", "0002", "2196", "8001", "4001", "9301", "6001", "1201", "8301", "2745", "1724", "0700"]) {
+      const hit = await provider.geocode(code);
+      expect(hit, `postal code ${code} did not resolve`).not.toBeNull();
+    }
+  });
+
+  it("maps 1632 to Ekurhuleni specifically", async () => {
+    expect((await provider.geocode("1632"))?.label).toContain("Ekurhuleni");
+  });
+
+  it("prefers a named place over a postal range when both appear", async () => {
+    const hit = await provider.geocode("Polokwane 2000");
+    expect(hit?.label).toContain("Polokwane");
+  });
+
+  it("recognises common suburbs, not just metro names", async () => {
+    expect((await provider.geocode("Boksburg"))?.label).toContain("Ekurhuleni");
+    expect((await provider.geocode("Randburg"))?.label).toContain("Johannesburg");
+    expect((await provider.geocode("Khayelitsha"))?.label).toContain("Cape Town");
+  });
+
   it("returns null for an unknown place rather than guessing", async () => {
     expect(await provider.geocode("Ouagadougou")).toBeNull();
     expect(await provider.geocode("")).toBeNull();
