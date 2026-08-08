@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { FileText, FolderLock, HeartHandshake, ShieldCheck, Sparkles } from "lucide-react";
 import { Brand } from "@/components/shared/brand";
 import { journeySteps } from "@/data/mock";
+import { journeyProgress } from "@/lib/progress";
 
 const benefits = [
   { icon: HeartHandshake, label: "Guided Recovery Journey" },
@@ -10,9 +11,7 @@ const benefits = [
   { icon: FileText, label: "Benefits & Estate Tracking" },
 ];
 
-const demoProgress = Math.round(
-  (journeySteps.filter((step) => step.status === "complete").length / journeySteps.length) * 100,
-);
+const { percent: demoProgress } = journeyProgress(journeySteps);
 
 /** Code-native artwork keeps this experience distinctive, responsive and private. */
 export function AuthShowcase() {

@@ -12,6 +12,7 @@ import { recentActivity } from "@/data/mock";
 import { useJourney } from "@/lib/use-journey";
 import { useTasks, type JourneyTask } from "@/lib/use-tasks";
 import { useFamilyMembers } from "@/lib/use-family-members";
+import { journeyProgress } from "@/lib/progress";
 import { useDocuments } from "@/lib/use-documents";
 import { useReminders } from "@/lib/use-reminders";
 import { cn } from "@/lib/utils";
@@ -34,12 +35,8 @@ export function DashboardPage() {
   const [taskBusy, setTaskBusy] = useState(false);
   const [taskActionError, setTaskActionError] = useState<string | null>(null);
 
-  const completed = journey.steps.filter((step) => step.status === "complete").length;
-  const doneTasks = tasks.filter((task) => task.done).length;
-  const progressUnits = journey.steps.length + tasks.length;
-  const progress = progressUnits ? Math.round(((completed + doneTasks) / progressUnits) * 100) : 0;
-  const foundCurrentIndex = journey.steps.findIndex((step) => step.status === "current");
-  const currentIndex = foundCurrentIndex >= 0 ? foundCurrentIndex : Math.max(0, journey.steps.length - 1);
+  const { completed, percent: progress, currentIndex, currentStep, total: totalStages } =
+    journeyProgress(journey.steps);
   const current = journey.steps[currentIndex];
   const caseMeta = useMemo(() => `${journey.province} · ${journey.relationship} · Died ${journey.dateOfDeath}`, [journey]);
   const stageData = useMemo(() => journey.steps.map((step, index) => ({
@@ -99,7 +96,7 @@ export function DashboardPage() {
       <div className="mt-10 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Card className="h-fit p-6 sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><p className="eyebrow">Journey progress</p><p className="record mt-2 font-display text-4xl font-semibold">{progress}%</p><p className="mt-1 text-sm text-black/60">Stage {currentIndex + 1} of {journey.steps.length} · {completed} stages complete</p></div>
+            <div><p className="eyebrow">Journey progress</p><p className="record mt-2 font-display text-4xl font-semibold">{progress}%</p><p className="mt-1 text-sm text-black/60">Stage {currentStep} of {totalStages} · {completed} stages complete</p></div>
             <StatusBadge tone="coral">In progress</StatusBadge>
           </div>
           <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]"><motion.div className="h-full rounded-full bg-gradient-to-r from-fynbos-500 to-harbor-400" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} /></div>

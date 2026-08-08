@@ -32,6 +32,9 @@ export function InstitutionPage() {
   const [note, setNote] = useState("");
 
   const labels = org ? ORG_LABEL[org.kind] : { queue: "Queue", noun: "item" };
+  // The noun changes per institution ("application", "claim", "estate report"),
+  // so the article has to follow it rather than being hard-coded.
+  const article = /^[aeiou]/i.test(labels.noun) ? "an" : "a";
 
   const filtered = useMemo(
     () => rows.filter((r) =>
@@ -208,7 +211,7 @@ export function InstitutionPage() {
           ) : (
             <Card className="p-8 text-center">
               <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-black/[.04] text-black/35"><FileText size={19} /></span>
-              <p className="mt-4 text-sm font-semibold">Select a {labels.noun}</p>
+              <p className="mt-4 text-sm font-semibold">Select {article} {labels.noun}</p>
               <p className="mt-1 text-[12.5px] leading-5 text-black/45">
                 Choose an item from the queue to review its details and decide.
               </p>

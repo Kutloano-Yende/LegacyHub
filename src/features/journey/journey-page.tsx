@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { type JourneyStatus } from "@/data/mock";
 import { useJourney } from "@/lib/use-journey";
+import { journeyProgress } from "@/lib/progress";
 import { DemoBanner } from "@/components/shared/demo-banner";
 import { SubmitDialog } from "@/features/journey/submit-dialog";
 import { useJourneySubmissions, STATUS_LABEL } from "@/lib/use-submissions";
@@ -43,9 +44,7 @@ export function JourneyPage() {
     if (currentIndex >= 0) setSelected(currentIndex);
   }, [currentIndex]);
 
-  const completed = journeySteps.filter((s) => s.status === "complete").length;
-  const inProgress = journeySteps.filter((s) => s.status === "current").length;
-  const progress = journeySteps.length ? Math.round((completed / journeySteps.length) * 100) : 0;
+  const { completed, inProgress, upcoming, percent: progress } = journeyProgress(journeySteps);
   const stage = journeySteps[selected];
 
   async function changeStageStatus() {
@@ -90,7 +89,7 @@ export function JourneyPage() {
             <div className="mt-2 flex flex-wrap items-baseline gap-3">
               <span className="record font-display text-4xl font-semibold">{progress}%</span>
               <span className="text-sm text-black/60">
-                {completed} complete · {inProgress} in progress · {journeySteps.length - completed - inProgress} ahead
+                {completed} complete · {inProgress} in progress · {upcoming} ahead
               </span>
             </div>
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-black/[.06]">
