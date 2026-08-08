@@ -20,6 +20,8 @@ export type Submission = {
   officer_note: string | null;
   created_at: string;
   decided_at: string | null;
+  /** Joined from organizations on the family side; absent on the officer queue. */
+  org_name?: string | null;
 };
 
 export const STATUS_LABEL: Record<SubmissionStatus, string> = {
@@ -93,12 +95,19 @@ export function useJourneySubmissions(journeyId: string | null) {
 
   const load = useCallback(async () => {
     if (!supabase || !journeyId) { setRows([]); setLoading(false); return; }
+    // The institution's name comes along so the family can see who replied
+    // without a second lookup. Reading the directory is allowed for any signed-in
+    // user; it carries no case data.
     const { data } = await supabase
       .from("submissions")
-      .select("*")
+      .select("*, organizations(name)")
       .eq("journey_id", journeyId)
       .order("created_at", { ascending: false });
-    setRows((data ?? []) as Submission[]);
+
+    setRows((data ?? []).map((row) => {
+      const { organizations, ...rest } = row as Submission & { organizations?: { name?: string } | null };
+      return { ...rest, org_name: organizations?.name ?? null } as Submission;
+    }));
     setLoading(false);
   }, [journeyId]);
 

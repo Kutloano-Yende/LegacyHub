@@ -13,6 +13,7 @@ import { journeyProgress } from "@/lib/progress";
 import { DemoBanner } from "@/components/shared/demo-banner";
 import { SubmitDialog } from "@/features/journey/submit-dialog";
 import { useJourneySubmissions, STATUS_LABEL } from "@/lib/use-submissions";
+import { InstitutionResponses } from "@/features/journey/institution-responses";
 import { Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -213,7 +214,7 @@ export function JourneyPage() {
                   <div className="mt-4 rounded-2xl border border-harbor-600/15 bg-harbor-50 p-4">
                     <p className="record text-[10.5px] font-medium text-harbor-600">{sub.reference}</p>
                     <p className="mt-1 text-[13px] font-semibold">{STATUS_LABEL[sub.status]}</p>
-                    {sub.officer_note && <p className="mt-1.5 text-[12px] leading-5 text-black/55">{sub.officer_note}</p>}
+                    {sub.officer_note && <p className="mt-1.5 text-[12px] leading-5 text-black/70">{sub.officer_note}</p>}
                   </div>
                 );
               }
@@ -226,6 +227,8 @@ export function JourneyPage() {
             {isDemo && <p className="mt-2 text-[11px] leading-4 text-black/40">Start your own journey to send documents to real institutions.</p>}
             <Button size="sm" variant="ghost" className="mt-2 w-full" asChild><Link to="/guide">Ask the Guide about this stage</Link></Button>
           </Card>
+
+          <InstitutionResponses submissions={submissions} />
 
           <Card className="bg-ember-50 p-5 shadow-none">
             <p className="flex items-center gap-2 text-sm font-semibold">

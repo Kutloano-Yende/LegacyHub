@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { signIn, supabaseConfigured } from "./harness";
+import { createJourney, deleteJourney, signIn, supabaseConfigured } from "./harness";
 
 /**
  * Schema contract.
@@ -17,8 +17,19 @@ const suite = supabaseConfigured ? describe : describe.skip;
 
 suite("schema contract — columns the app actually queries", () => {
   let family: SupabaseClient;
+  let journeyId: string;
 
-  beforeAll(async () => { family = await signIn("family"); });
+  // Own our data rather than borrowing whichever journey happens to exist —
+  // shared fixtures make tests order-dependent and intermittently flaky.
+  beforeAll(async () => {
+    family = await signIn("family");
+    journeyId = (await createJourney(family, "Schema Contract Subject")).id;
+  });
+
+  afterAll(async () => {
+    if (family && journeyId) await deleteJourney(family, journeyId);
+    await family?.auth.signOut();
+  });
 
   /** A select of zero rows still validates every column name. */
   async function selectable(table: string, columns: string) {
@@ -42,13 +53,9 @@ suite("schema contract — columns the app actually queries", () => {
   });
 
   it("accepts a task insert with a due date", async () => {
-    const { data: journey } = await family
-      .from("journeys").select("id").eq("status", "active").limit(1).maybeSingle();
-    if (!journey) return; // no journey to attach to; covered by the workflow suite
-
     const { data, error } = await family
       .from("tasks")
-      .insert({ journey_id: journey.id, label: "Schema contract probe", done: false, due_date: "2026-09-01" })
+      .insert({ journey_id: journeyId, label: "Schema contract probe", done: false, due_date: "2026-09-01" })
       .select("id,due_date")
       .single();
 
