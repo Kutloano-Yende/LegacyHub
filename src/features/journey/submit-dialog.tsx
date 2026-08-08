@@ -4,7 +4,8 @@ import { ArrowRight, Building2, Check, FileText, Lock, ShieldCheck, X } from "lu
 import { Button } from "@/components/ui/button";
 import { supabase, friendlyError } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
-import { ORG_LABEL, type Organization, type OrgKind } from "@/lib/use-portal";
+import { ORG_LABEL, type Organization } from "@/lib/use-portal";
+import { relevantKinds } from "@/lib/submission-routing";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -19,17 +20,6 @@ type Props = {
   documents: string[];
 };
 
-/** Which institutions make sense for a given stage, so the list isn't all eight. */
-function relevantKinds(stageTitle: string): OrgKind[] {
-  const t = stageTitle.toLowerCase();
-  if (t.includes("death regist") || t.includes("certificate")) return ["home_affairs"];
-  if (t.includes("estate report") || t.includes("administration")) return ["masters_office"];
-  if (t.includes("retirement") || t.includes("benefit")) return ["retirement_fund", "employer"];
-  if (t.includes("insurance") || t.includes("policy")) return ["insurer"];
-  if (t.includes("property") || t.includes("transfer")) return ["conveyancer"];
-  if (t.includes("funeral")) return ["funeral_provider", "insurer"];
-  return ["home_affairs", "masters_office", "bank", "retirement_fund", "insurer", "employer", "conveyancer"];
-}
 
 export function SubmitDialog({
   open, onClose, onSubmitted, journeyId, stageId, stageTitle, subject, documents,
