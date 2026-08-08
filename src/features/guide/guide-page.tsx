@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowRight, ArrowUp, Check, ListChecks, LockKeyhole, MessageCircleHeart, Plus, Sparkles, WifiOff } from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUp, Check, ListChecks, LockKeyhole, MessageCircleHeart, Mic, Plus, Sparkles, Square, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { journeySteps as demoSteps, type JourneyStep } from "@/data/mock";
 import { useJourney } from "@/lib/use-journey";
+import { useTasks } from "@/lib/use-tasks";
+import { useDocuments } from "@/lib/use-documents";
+import { useJourneySubmissions } from "@/lib/use-submissions";
+import { buildCaseContext } from "@/lib/ai/context";
+import { useVoice } from "@/lib/use-voice";
 import { useGuideMessages } from "@/lib/use-guide-messages";
 
 const suggestions = [
@@ -40,6 +45,12 @@ function repliesFor(current: JourneyStep): { match: RegExp; text: string }[] { r
 
 export function GuidePage() {
   const journey = useJourney();
+  const { tasks } = useTasks(journey.journeyId, journey.isDemo);
+  const vault = useDocuments(journey.journeyId, journey.isDemo);
+  const { rows: submissions } = useJourneySubmissions(journey.journeyId);
+  // null until a request tells us whether a model key is configured server-side.
+  const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
+  const [speakReplies, setSpeakReplies] = useState(false);
   const current = journey.steps.find((step) => step.status === "current") ?? journey.steps[0] ?? demoSteps[0];
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -53,6 +64,7 @@ export function GuidePage() {
     return `I'm sorry for your loss. I can see you're on stage ${index + 1} of ${journey.steps.length} — ${current.title.toLowerCase()}. That one sits with the ${current.owner} and usually takes ${current.date}. Ask me anything, or pick a question below.`;
   }, [current, journey.steps]);
   const chat = useGuideMessages(journey.journeyId, journey.isDemo, introMessage());
+  const voice = useVoice((transcript) => { void send(transcript); });
 
   useEffect(() => {
     const messages = messagesRef.current;
@@ -70,21 +82,77 @@ export function GuidePage() {
   }, []);
   if (journey.loading || chat.loading) return <div className="page-shell py-16"><LoadingSkeleton /></div>;
 
-  function send(text = input) {
+  /**
+   * Assemble only what this signed-in family member can already read. The ID
+   * number is deliberately excluded — see buildCaseContext.
+   */
+  function caseContext() {
+    return buildCaseContext({
+      journeyId: journey.journeyId,
+      isDemo: journey.isDemo,
+      deceasedName: journey.name,
+      province: journey.province,
+      reference: journey.reference,
+      dateOfDeath: journey.dateOfDeath,
+      relationship: journey.relationship,
+      steps: journey.steps,
+      tasks: tasks.map((t) => ({ label: t.label, done: t.done, dueDate: t.dueDate })),
+      documents: vault.documents.map((d) => ({ name: d.name, secured: d.status === "uploaded" })),
+      submissions,
+    });
+  }
+
+  async function send(text = input) {
     const q = text.trim();
     if (!q || thinking) return;
     void chat.add("user", q);
     setInput("");
     setThinking(true);
-    // A short pause reads as considering rather than querying.
-    window.setTimeout(() => {
-      const hit = offline ? undefined : repliesFor(current).find((r) => r.match.test(q));
-      const response = offline
-        ? "You’re offline, so LegacyHub can’t contact an AI service. The built-in journey guide is still available: open the current stage to see its documents, typical timing and next step."
-        : hit ? hit.text : fallback;
-      void chat.add("guide", response);
+
+    if (offline) {
+      void chat.add("guide", "You’re offline, so LegacyHub can’t contact an AI service. The built-in journey guide is still available: open the current stage to see its documents, typical timing and next step.");
       setThinking(false);
-    }, 700);
+      return;
+    }
+
+    try {
+      const history = chat.messages
+        .filter((m) => m.role === "user" || m.role === "guide")
+        .slice(-10)
+        .map((m) => ({ role: m.role === "guide" ? "assistant" as const : "user" as const, content: m.text }));
+
+      const res = await fetch("/api/guide", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: [...history, { role: "user", content: q }], context: caseContext() }),
+      });
+
+      if (res.status === 501) {
+        // No model key on this deployment. Fall back to the built-in guidance
+        // rather than showing the family an error they cannot act on.
+        setAiConfigured(false);
+        const hit = repliesFor(current).find((r) => r.match.test(q));
+        void chat.add("guide", hit ? hit.text : fallback);
+        setThinking(false);
+        return;
+      }
+
+      const body = (await res.json()) as { reply?: string; error?: string };
+      if (!res.ok || !body.reply) {
+        void chat.add("guide", body.error ?? "I couldn’t answer just now. Please try again in a moment.");
+        setThinking(false);
+        return;
+      }
+
+      setAiConfigured(true);
+      void chat.add("guide", body.reply);
+      if (speakReplies) voice.speak(body.reply);
+      setThinking(false);
+    } catch {
+      const hit = repliesFor(current).find((r) => r.match.test(q));
+      void chat.add("guide", hit ? hit.text : fallback);
+      setThinking(false);
+    }
   }
 
   function resetConversation() {
@@ -118,7 +186,7 @@ export function GuidePage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="font-display text-base font-semibold">Family Guide</h1>
-                  <StatusBadge tone="neutral">{offline ? "Offline fallback" : "Demo guidance"}</StatusBadge>
+                  <StatusBadge tone={aiConfigured ? "fynbos" : "neutral"}>{offline ? "Offline fallback" : aiConfigured === true ? "Live AI" : aiConfigured === false ? "Built-in guidance" : "Guide"}</StatusBadge>
                 </div>
                 <p className="record flex items-center gap-1.5 truncate text-[10.5px] text-black/60">
                   <span className="size-1.5 rounded-full bg-fynbos-500" /> Journey for {journey.name}
@@ -198,7 +266,31 @@ export function GuidePage() {
                 aria-label="Message the Family Guide"
                 className="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-sm outline-none"
               />
-              <Button size="icon" onClick={() => send()} aria-label="Send message" disabled={thinking || !input.trim()}><ArrowUp size={17} /></Button>
+              {/* Voice is optional throughout — the textarea above is always the primary path. */}
+              {voice.canListen && (
+                <Button
+                  size="icon"
+                  variant={voice.listening ? "default" : "ghost"}
+                  onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                  aria-label={voice.listening ? "Stop listening" : "Ask by voice"}
+                  aria-pressed={voice.listening}
+                  disabled={thinking}
+                >
+                  {voice.listening ? <Square size={15} /> : <Mic size={17} />}
+                </Button>
+              )}
+              {voice.canSpeak && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => { const next = !speakReplies; setSpeakReplies(next); if (!next) voice.stopSpeaking(); }}
+                  aria-label={speakReplies ? "Turn off spoken replies" : "Read replies aloud"}
+                  aria-pressed={speakReplies}
+                >
+                  {speakReplies ? <Volume2 size={17} /> : <VolumeX size={17} />}
+                </Button>
+              )}
+              <Button size="icon" onClick={() => void send()} aria-label="Send message" disabled={thinking || !input.trim()}><ArrowUp size={17} /></Button>
             </div>
             <p className="record mt-3 flex items-center justify-center gap-1.5 text-[10px] text-black/60">
               <LockKeyhole size={11} /> Private prototype conversation · No live institutional access
