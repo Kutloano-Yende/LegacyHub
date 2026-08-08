@@ -26,9 +26,22 @@ export default async function handler(req: Request): Promise<Response> {
     const res = await fetch(url);
     if (!res.ok) return json({ error: `Geocoding failed (${res.status}).` }, 502);
 
+    // The Geocoding API answers 200 even when it refuses the request — the real
+    // outcome is in `status`. Swallowing that turned "the API isn't enabled" into
+    // a misleading "no match", which cost real diagnosis time.
     const data = (await res.json()) as {
+      status?: string;
+      error_message?: string;
       results?: { formatted_address?: string; geometry?: { location?: { lat: number; lng: number } } }[];
     };
+
+    if (data.status && data.status !== "OK" && data.status !== "ZERO_RESULTS") {
+      // Log the provider's reason; return a plain one. `status` names the fault
+      // (REQUEST_DENIED, OVER_QUERY_LIMIT) and carries no secret.
+      console.log(JSON.stringify({ at: "api/geocode", outcome: "provider_refused", status: data.status }));
+      return json({ error: "Location search is unavailable right now.", providerStatus: data.status }, 502);
+    }
+
     const hit = data.results?.[0];
     if (!hit?.geometry?.location) return json({ error: "No match." }, 404);
 
