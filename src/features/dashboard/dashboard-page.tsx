@@ -13,6 +13,7 @@ import { useJourney } from "@/lib/use-journey";
 import { useTasks, type JourneyTask } from "@/lib/use-tasks";
 import { useFamilyMembers } from "@/lib/use-family-members";
 import { journeyProgress } from "@/lib/progress";
+import { NearbyCard, AskCard } from "@/features/nearby/nearby-card";
 import { useDocuments } from "@/lib/use-documents";
 import { useReminders } from "@/lib/use-reminders";
 import { cn } from "@/lib/utils";
@@ -134,6 +135,10 @@ export function DashboardPage() {
           </Card>
 
           <Card className="bg-ember-50 p-6 shadow-none"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} className="text-ember-500" /> AI suggestion</p><p className="mt-2.5 text-sm leading-6 text-black/60">Estates under R250,000 can use the simpler Letters of Authority route — want me to check whether this one qualifies?</p><Button size="sm" variant="outline" className="mt-4" asChild><Link to="/guide">Ask the Guide</Link></Button></Card>
+
+          <NearbyCard stageTitle={current?.title ?? ""} />
+
+          <AskCard />
 
           <Card className="p-6"><div className="flex items-center justify-between"><p className="flex items-center gap-2 text-sm font-semibold"><Bell size={15} className="text-ember-500"/> Reminders</p><StatusBadge tone={reminderState.reminders.some((item) => item.overdue) ? "coral" : "neutral"}>{reminderState.reminders.length}</StatusBadge></div><div className="mt-4 space-y-3">{reminderState.reminders.length ? reminderState.reminders.map((reminder) => <div key={reminder.id} className={cn("relative rounded-2xl border p-4 pr-10", reminder.overdue ? "border-red-100 bg-red-50/70" : "border-black/[.07] bg-cream/60")}><button onClick={() => reminderState.dismiss(reminder.id)} aria-label={`Dismiss ${reminder.title}`} className="absolute right-2.5 top-2.5 grid size-7 place-items-center rounded-lg text-black/60 hover:bg-white"><X size={13}/></button><p className="text-[12.5px] font-semibold">{reminder.title}</p><p className="mt-1 text-[11.5px] leading-5 text-black/60">{reminder.detail}</p><p className={cn("record mt-2 text-[9.5px]", reminder.overdue ? "text-[#b5544a]" : "text-black/60")}>{reminder.dueLabel}</p></div>) : <p className="rounded-xl bg-fynbos-50 px-3 py-3 text-xs text-fynbos-600">No active reminders. Your family is up to date.</p>}</div></Card>
 
