@@ -124,6 +124,30 @@ export function useJourney(requestedId?: string | null): JourneyView {
 
   useEffect(() => { void load(); }, [load]);
 
+  /**
+   * Realtime was enabled on journey_stages in the database, but nothing
+   * subscribed to it — so when an institution approved a submission the trigger
+   * advanced the stages server-side and the family's screen kept showing the old
+   * timeline until they happened to reload. The whole "your timeline moves the
+   * moment they respond" promise silently did nothing.
+   *
+   * Subscribing here is what actually delivers it. RLS applies to realtime too,
+   * so a family only ever receives rows from their own journey.
+   */
+  useEffect(() => {
+    if (!supabase || !view.journeyId) return;
+    const client = supabase;
+    const channel = client
+      .channel(`journey-stages-${view.journeyId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "journey_stages", filter: `journey_id=eq.${view.journeyId}` },
+        () => { void load(); },
+      )
+      .subscribe();
+    return () => { void client.removeChannel(channel); };
+  }, [view.journeyId, load]);
+
   const setStageStatus = useCallback(async (stageId: string, status: JourneyStatus) => {
     if (view.isDemo) {
       const index = view.steps.findIndex((step) => step.id === stageId);

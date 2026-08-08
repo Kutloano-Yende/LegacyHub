@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { demoCase, journeySteps } from "@/data/mock";
+import { journeyProgress } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
 const rise = {
@@ -20,10 +21,7 @@ const rise = {
  * The hero card shows the same estate the app opens on, so clicking through
  * from the landing page lands on a journey the visitor already recognises.
  */
-const heroProgress = Math.round(
-  (journeySteps.filter((s) => s.status === "complete").length / journeySteps.length) * 100,
-);
-const heroStage = journeySteps.findIndex((s) => s.status === "current") + 1;
+const { percent: heroProgress, currentStep: heroStage } = journeyProgress(journeySteps);
 const preview = journeySteps.slice(0, 6).map((s) => ({
   label: s.title,
   meta: s.status === "upcoming" ? "Not started" : s.date,

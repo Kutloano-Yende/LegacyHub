@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { useAuth } from "@/lib/auth-context";
 import { useFamilyMembers } from "@/lib/use-family-members";
 import { useJourney } from "@/lib/use-journey";
+import { journeyProgress } from "@/lib/progress";
 import { friendlyError, supabase, type FamilyMemberRow } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -120,8 +121,7 @@ export function ProfilePage() {
     navigate("/start", { replace: true });
   }
 
-  const completed = journey.steps.filter((step) => step.status === "complete").length;
-  const progress = journey.steps.length ? Math.round((completed / journey.steps.length) * 100) : 0;
+  const { percent: progress } = journeyProgress(journey.steps);
 
   return (
     <div className="page-shell py-12 sm:py-16">
