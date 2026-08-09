@@ -46,6 +46,10 @@ export function ResourceMap({
   // --- Create the map once ---
   useEffect(() => {
     if (!el.current || map.current) return;
+    // Safety net: a Google Maps failure must degrade, never blank the page. If
+    // map creation throws, we leave map.current null and the surrounding page
+    // keeps working (the list is a full peer, not a fallback).
+    try {
     map.current = new google.maps.Map(el.current, {
       center: userLocation ?? { lat: -29.0, lng: 25.0 }, // roughly centre of SA
       zoom: userLocation ? 12 : 5,
@@ -64,6 +68,9 @@ export function ResourceMap({
         { featureType: "transit", stylers: [{ visibility: "off" }] },
       ],
     });
+    } catch {
+      map.current = null;
+    }
   }, [userLocation]);
 
   // --- User location marker ---
