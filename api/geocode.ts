@@ -36,10 +36,18 @@ export default async function handler(req: Request): Promise<Response> {
     };
 
     if (data.status && data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      // Log the provider's reason; return a plain one. `status` names the fault
-      // (REQUEST_DENIED, OVER_QUERY_LIMIT) and carries no secret.
-      console.log(JSON.stringify({ at: "api/geocode", outcome: "provider_refused", status: data.status }));
-      return json({ error: "Location search is unavailable right now.", providerStatus: data.status }, 502);
+      // Log and surface the provider's reason. Google's status names the fault
+      // (REQUEST_DENIED, OVER_QUERY_LIMIT) and its error_message says precisely
+      // why — "not authorized to use this API", "referer restrictions", etc. It
+      // contains no key or personal data, and it turns "it's broken" into an
+      // exact, actionable diagnosis.
+      const detail = data.error_message?.slice(0, 200);
+      console.log(JSON.stringify({ at: "api/geocode", outcome: "provider_refused", status: data.status, detail }));
+      return json({
+        error: "Location search is unavailable right now.",
+        providerStatus: data.status,
+        providerMessage: detail ?? null,
+      }, 502);
     }
 
     const hit = data.results?.[0];
