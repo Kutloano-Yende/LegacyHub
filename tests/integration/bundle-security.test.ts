@@ -43,6 +43,12 @@ suite("client bundle contains no secrets", () => {
     expect(bundle).not.toContain("GOOGLE_MAPS_SERVER_KEY");
   });
 
+  it("does not inline the browser Maps key name", () => {
+    // The browser key is public by design, but it is served at runtime from
+    // /api/maps-config, never baked into the bundle at build time.
+    expect(bundle).not.toContain("GOOGLE_MAPS_BROWSER_KEY");
+  });
+
   it("does not inline model API key variable names", () => {
     expect(bundle).not.toContain("ANTHROPIC_API_KEY");
     expect(bundle).not.toContain("OPENAI_API_KEY");
@@ -68,7 +74,7 @@ describe("serverless functions keep keys server-side", () => {
   const files = existsSync(api) ? readdirSync(api).filter((f) => f.endsWith(".ts")) : [];
 
   it("has the expected endpoints", () => {
-    expect(files.sort()).toEqual(["geocode.ts", "guide.ts", "places.ts"]);
+    expect(files.sort()).toEqual(["geocode.ts", "guide.ts", "maps-config.ts", "places.ts"]);
   });
 
   it.each(["guide.ts", "places.ts", "geocode.ts"])("%s reads its credentials from process.env", (file) => {
