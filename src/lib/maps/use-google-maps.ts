@@ -8,77 +8,82 @@ import { useEffect, useState } from "react";
  * fails to load, the status becomes "unavailable" and the caller falls back to
  * the resource list — the map is an enhancement, never a dependency.
  *
- * The load is memoised in a module-level promise so React StrictMode's double
- * mount, or two map instances, can never inject the script twice.
+ * Readiness is judged by whether google.maps.Map is actually a constructor, not
+ * merely whether google.maps exists: with loading=async the constructors are
+ * lazy and must be pulled in with importLibrary first. A failed attempt is not
+ * cached permanently, so a transient hiccup on first load can't latch the whole
+ * SPA session into the fallback.
  */
 
 type MapsStatus = "loading" | "ready" | "unavailable";
-
-type GoogleNS = typeof globalThis & { google?: { maps?: unknown } };
+type MapsNS = { importLibrary?: (n: string) => Promise<unknown>; Map?: unknown };
+type GoogleWindow = typeof globalThis & { google?: { maps?: MapsNS } };
 
 let loadPromise: Promise<boolean> | null = null;
 
-async function loadMaps(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
-  if ((window as GoogleNS).google?.maps) return true;
+function mapReady(): boolean {
+  return typeof (window as GoogleWindow).google?.maps?.Map === "function";
+}
 
-  let cfg: { configured?: boolean; key?: string; mapId?: string | null };
+async function ensureMaps(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (mapReady()) return true;
+
+  let cfg: { configured?: boolean; key?: string };
   try {
-    const res = await fetch("/api/maps-config");
-    cfg = (await res.json()) as typeof cfg;
+    cfg = (await (await fetch("/api/maps-config")).json()) as typeof cfg;
   } catch {
     return false;
   }
   if (!cfg.configured || !cfg.key) return false;
   const key = cfg.key;
 
-  return new Promise<boolean>((resolve) => {
-    const existing = document.getElementById("google-maps-js");
-    if (existing) {
-      existing.addEventListener("load", () => resolve(true));
-      existing.addEventListener("error", () => resolve(false));
-      return;
+  // Inject the script once. If it is already present we don't wait on a load
+  // event that may have fired already — we fall straight through to the
+  // importLibrary + constructor check below.
+  if (!document.getElementById("google-maps-js")) {
+    await new Promise<void>((resolve) => {
+      const script = document.createElement("script");
+      script.id = "google-maps-js";
+      const params = new URLSearchParams({ key, libraries: "marker", loading: "async", v: "weekly" });
+      script.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => resolve(); // resolve either way; the check below is the truth
+      document.head.appendChild(script);
+    });
+  }
+
+  // With loading=async, google.maps.Map is not a constructor until the library
+  // is imported. This is what turns the earlier "is not a constructor" crash
+  // into a clean ready/unavailable outcome.
+  try {
+    const g = (window as GoogleWindow).google;
+    if (g?.maps?.importLibrary) {
+      await g.maps.importLibrary("maps");
+      await g.maps.importLibrary("marker");
     }
+  } catch {
+    // fall through — the constructor check is the final word
+  }
 
-    const script = document.createElement("script");
-    script.id = "google-maps-js";
-    const params = new URLSearchParams({ key, libraries: "marker", loading: "async", v: "weekly" });
-    script.src = `https://maps.googleapis.com/maps/api/js?${params.toString()}`;
-    script.async = true;
-
-    // With loading=async the constructors are lazy: google.maps.Map is NOT a
-    // constructor at script-load time — you must await importLibrary first, or
-    // `new google.maps.Map()` throws. Resolving "ready" only after the libraries
-    // are actually loaded is what prevents that crash.
-    script.onload = async () => {
-      try {
-        const g = (window as GoogleNS).google as { maps?: { importLibrary?: (n: string) => Promise<unknown>; Map?: unknown } } | undefined;
-        if (g?.maps?.importLibrary) {
-          await g.maps.importLibrary("maps");
-          await g.maps.importLibrary("marker");
-        }
-        resolve(typeof g?.maps?.Map === "function");
-      } catch {
-        resolve(false);
-      }
-    };
-    script.onerror = () => resolve(false);
-    document.head.appendChild(script);
-  });
+  return mapReady();
 }
 
 export function useGoogleMaps(): { status: MapsStatus } {
-  const [status, setStatus] = useState<MapsStatus>(() =>
-    (typeof window !== "undefined" && (window as GoogleNS).google?.maps) ? "ready" : "loading",
-  );
+  const [status, setStatus] = useState<MapsStatus>(() => (mapReady() ? "ready" : "loading"));
 
   useEffect(() => {
     let cancelled = false;
     if (status === "ready") return;
 
-    loadPromise ??= loadMaps();
+    loadPromise ??= ensureMaps();
     void loadPromise.then((ok) => {
-      if (!cancelled) setStatus(ok ? "ready" : "unavailable");
+      if (cancelled) return;
+      setStatus(ok ? "ready" : "unavailable");
+      // Don't cache a failure for the life of the session: clearing it lets a
+      // later mount (or a fixed config) try again instead of being stuck.
+      if (!ok) loadPromise = null;
     });
 
     return () => { cancelled = true; };
