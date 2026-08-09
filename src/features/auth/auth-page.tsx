@@ -70,6 +70,14 @@ export function AuthPage({ mode }: { mode: "signin" | "signup" }) {
     setBusy(false);
 
     if (result.error) { setFormError(result.error); return; }
+
+    // No email was sent, so saying "check your email" would leave them waiting
+    // for something that is never coming.
+    if (isSignup && "alreadyRegistered" in result && result.alreadyRegistered) {
+      setFormError("That email already has a LegacyHub account. Sign in instead, or use \u2018Forgot password?\u2019 if you can\u2019t get in.");
+      return;
+    }
+
     if (isSignup && "needsConfirmation" in result && result.needsConfirmation) {
       setConfirmSent(true);
       return;

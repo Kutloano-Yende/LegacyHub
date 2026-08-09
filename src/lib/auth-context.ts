@@ -2,7 +2,11 @@ import { createContext, useContext } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 
 export type AuthResult = { error?: string };
-export type SignUpResult = AuthResult & { needsConfirmation?: boolean };
+export type SignUpResult = AuthResult & {
+  needsConfirmation?: boolean;
+  /** The address already has an account, so no new email was sent. */
+  alreadyRegistered?: boolean;
+};
 
 export type AuthValue = {
   user: User | null;

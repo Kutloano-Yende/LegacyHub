@@ -111,16 +111,19 @@ export default async function handler(req: Request): Promise<Response> {
 
   // ---- 5. Ask the model ----------------------------------------------------
   try {
-    const reply = anthropicKey
+    const result = anthropicKey
       ? await callAnthropic(anthropicKey, system, trimmed)
       : await callOpenAI(openaiKey!, system, trimmed);
 
-    if (!reply) {
-      log(requestId, "provider_empty", "no content returned", started);
-      return json({ error: "The Guide couldn't answer just now. Please try again." }, 502, requestId);
+    if (!result.text) {
+      log(requestId, "provider_error", result.reason ?? "no content returned", started);
+      return json({
+        error: "The Guide couldn't answer just now. Please try again.",
+        providerStatus: result.reason ?? "empty_response",
+      }, 502, requestId);
     }
-    log(requestId, "ok", `${reply.length} chars`, started);
-    return json({ reply }, 200, requestId);
+    log(requestId, "ok", `${result.text.length} chars`, started);
+    return json({ reply: result.text }, 200, requestId);
   } catch {
     log(requestId, "provider_error", "request failed", started);
     return json({ error: "The Guide is unavailable right now. Please try again." }, 502, requestId);
@@ -221,7 +224,9 @@ async function rpc(url: string, key: string, token: string, fn: string, args: Re
   } catch { return null; }
 }
 
-async function callAnthropic(key: string, system: string, messages: Message[]): Promise<string | null> {
+type ProviderResult = { text: string | null; status?: number; reason?: string };
+
+async function callAnthropic(key: string, system: string, messages: Message[]): Promise<ProviderResult> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
@@ -230,12 +235,24 @@ async function callAnthropic(key: string, system: string, messages: Message[]): 
       max_tokens: 900, system, messages,
     }),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // The error *type* (invalid_request_error, authentication_error,
+    // not_found_error for a bad model) is what makes this diagnosable. It names
+    // the fault and carries no secret.
+    let reason = `http_${res.status}`;
+    try {
+      const err = (await res.json()) as { error?: { type?: string; message?: string } };
+      if (err.error?.type) reason = err.error.type;
+      if (err.error?.message) reason += `: ${err.error.message.slice(0, 160)}`;
+    } catch { /* body unreadable; the status alone still tells us something */ }
+    return { text: null, status: res.status, reason };
+  }
   const data = (await res.json()) as { content?: { type: string; text?: string }[] };
-  return data.content?.filter((c) => c.type === "text").map((c) => c.text ?? "").join("").trim() || null;
+  const text = data.content?.filter((c) => c.type === "text").map((c) => c.text ?? "").join("").trim() || null;
+  return { text };
 }
 
-async function callOpenAI(key: string, system: string, messages: Message[]): Promise<string | null> {
+async function callOpenAI(key: string, system: string, messages: Message[]): Promise<ProviderResult> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
@@ -245,9 +262,17 @@ async function callOpenAI(key: string, system: string, messages: Message[]): Pro
       messages: [{ role: "system", content: system }, ...messages],
     }),
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    let reason = `http_${res.status}`;
+    try {
+      const err = (await res.json()) as { error?: { type?: string; message?: string } };
+      if (err.error?.type) reason = err.error.type;
+      if (err.error?.message) reason += `: ${err.error.message.slice(0, 160)}`;
+    } catch { /* ignore */ }
+    return { text: null, status: res.status, reason };
+  }
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  return data.choices?.[0]?.message?.content?.trim() || null;
+  return { text: data.choices?.[0]?.message?.content?.trim() || null };
 }
 
 /** Coarse outcome only — never a token, key, name, ID number or document. */

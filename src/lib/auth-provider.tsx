@@ -50,6 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
       if (error) return { error: friendlyError(error.message) };
+
+      // Supabase does not error when the address is already registered — that
+      // would let anyone enumerate accounts. It returns a user with an empty
+      // `identities` array and sends no email. Without this check we told people
+      // to "check your email" for a message that was never sent.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        return { alreadyRegistered: true };
+      }
+
       return { needsConfirmation: !data.session };
     },
 
