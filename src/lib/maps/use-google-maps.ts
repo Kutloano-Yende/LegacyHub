@@ -54,17 +54,25 @@ async function ensureMaps(): Promise<boolean> {
     });
   }
 
-  // With loading=async, google.maps.Map is not a constructor until the library
-  // is imported. This is what turns the earlier "is not a constructor" crash
-  // into a clean ready/unavailable outcome.
-  try {
+  // With loading=async, the bootstrap defines google.maps.importLibrary a beat
+  // AFTER the script's load event fires, and google.maps.Map only exists once
+  // that library is imported. Checking once at load time raced both of those and
+  // wrongly reported failure. Poll (bounded) until the constructor is genuinely
+  // usable, importing the libraries as soon as importLibrary appears.
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    if (mapReady()) return true;
     const g = (window as GoogleWindow).google;
     if (g?.maps?.importLibrary) {
-      await g.maps.importLibrary("maps");
-      await g.maps.importLibrary("marker");
+      try {
+        await g.maps.importLibrary("maps");
+        await g.maps.importLibrary("marker");
+      } catch {
+        // transient; the loop will try again until the deadline
+      }
+      if (mapReady()) return true;
     }
-  } catch {
-    // fall through — the constructor check is the final word
+    await new Promise((r) => setTimeout(r, 150));
   }
 
   return mapReady();
