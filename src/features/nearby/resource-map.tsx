@@ -147,6 +147,14 @@ export function ResourceMap({
       map.current.setZoom(14);
     } else {
       map.current.fitBounds(bounds, 64);
+      // fitBounds over-zooms on a tight cluster — a few offices in one suburb
+      // can jump to street level. Cap it once the fit settles so the family
+      // always sees the surrounding area, not a single rooftop.
+      const m = map.current;
+      const once = google.maps.event.addListenerOnce(m, "idle", () => {
+        if ((m.getZoom() ?? 0) > 14) m.setZoom(14);
+      });
+      void once;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on idSignature, not object identity, by design
   }, [idSignature, userLocation]);
