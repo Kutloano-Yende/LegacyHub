@@ -74,9 +74,9 @@ suite("LegacyHub family → institution workflow", () => {
   /* ---------------- Journey loading ---------------- */
 
   describe("family journey loading", () => {
-    it("seeds nine stages automatically on creation", async () => {
+    it("seeds ten stages automatically on creation", async () => {
       const statuses = await stageStatuses(family, journeyId);
-      expect(statuses).toHaveLength(9);
+      expect(statuses).toHaveLength(10);
     });
 
     it("starts with exactly one current stage", async () => {
@@ -334,7 +334,7 @@ suite("LegacyHub family → institution workflow", () => {
       // Every surface renders this one number, so a single assertion covers all.
       expect(p.completed).toBe(completed);
       expect(p.percent).toBe(Math.round((completed / data!.length) * 100));
-      expect(p.total).toBe(9);
+      expect(p.total).toBe(10);
     });
 
     it("keeps exactly one current stage after all the decisions above", async () => {

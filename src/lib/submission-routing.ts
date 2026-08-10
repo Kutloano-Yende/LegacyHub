@@ -11,7 +11,7 @@ import type { OrgKind } from "@/lib/use-portal";
 export function relevantKinds(stageTitle: string): OrgKind[] {
   const t = stageTitle.toLowerCase();
   if (t.includes("death regist") || t.includes("certificate")) return ["home_affairs"];
-  if (t.includes("estate report") || t.includes("administration")) return ["masters_office"];
+  if (t.includes("estate report") || t.includes("administration") || t.includes("appoint") || t.includes("representative")) return ["masters_office"];
   if (t.includes("retirement") || t.includes("benefit")) return ["retirement_fund", "employer"];
   if (t.includes("insurance") || t.includes("policy")) return ["insurer"];
   if (t.includes("property") || t.includes("transfer")) return ["conveyancer"];

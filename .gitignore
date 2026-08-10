@@ -10,3 +10,4 @@ vite.config.d.ts
 .vercel
 supabase/.temp/
 supabase/.branches/
+.claude/launch.json
