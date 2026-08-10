@@ -51,10 +51,19 @@ export const journeySteps: JourneyStep[] = [
   },
   {
     title: "Estate reported to the Master", owner: "Master of the High Court",
-    status: "current", date: "~21 working days",
-    description: "The J294 death notice and supporting documents are lodged. The Master appoints an executor and issues Letters of Executorship, or Letters of Authority for estates under R250,000.",
-    documents: ["J294 death notice", "Original will, if there is one", "Inventory of assets (J243)", "Acceptance of trust (J190)"],
-    nextStep: "Wait for Letters of Executorship. We'll alert you the moment it's issued.",
+    status: "current", date: "~14 days to report",
+    description: "The J294 death notice and supporting documents are lodged so the Master can review the estate. Reporting is generally expected soon after death where the deceased left assets and/or a will.",
+    documents: ["J294 death notice", "Original will, if there is one", "Inventory of assets (J243)", "Certified ID of the deceased"],
+    nextStep: "Report to the Master office in the province where the deceased lived, not where you live.",
+  },
+  {
+    // Death registration and estate administration are separate processes: this
+    // appointment is the transition the Master makes before administration can begin.
+    title: "Representative appointed", owner: "Master of the High Court",
+    status: "upcoming", date: "~21 working days",
+    description: "The Master appoints the estate representative and issues the appointing document — Letters of Executorship, or Letters of Authority for a small estate. Administration can only begin once this has been issued.",
+    documents: ["Acceptance of trust as executor (J190)", "Certified ID of the nominated representative", "Bond of security, if the Master requires one"],
+    nextStep: "Wait for the Master's appointment. Administration of the estate begins once it is issued.",
   },
   {
     title: "Retirement & group benefits", owner: "Fund administrator · employer",
@@ -171,7 +180,7 @@ export const recentActivity = [
   { title: "Aisha Khan invited as attorney", source: "Family circle", time: "Yesterday, 11:05" },
 ];
 
-export type DocumentStatus = "uploaded" | "missing";
+export type DocumentStatus = "uploaded" | "missing" | "required" | "verified" | "not_applicable";
 export type DocumentCategory = "Identity" | "Estate" | "Benefits" | "Insurance" | "Property";
 
 export type CaseDocument = {

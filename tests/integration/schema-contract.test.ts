@@ -41,13 +41,19 @@ suite("schema contract — columns the app actually queries", () => {
     ["journeys", "id,owner_id,deceased_name,deceased_id_number,date_of_birth,province,date_of_death,relationship,status,created_at"],
     ["journey_stages", "id,journey_id,position,title,owner,description,duration,next_step,documents,status,completed_at"],
     ["tasks", "id,journey_id,stage_id,label,done,due_date,created_at"],
-    ["documents", "id,journey_id,stage_id,name,storage_path,uploaded_by,created_at"],
+    // The full DocumentRow contract. This list is what the app and the AI
+    // actually read; category/status/mime_type/size_bytes were missing for real
+    // documents until the estate-foundation migration, and this row is the guard
+    // that would have failed loudly instead of silently dropping data.
+    ["documents", "id,journey_id,stage_id,name,category,status,storage_path,mime_type,size_bytes,uploaded_by,verified_by,verified_at,created_at"],
     ["family_members", "id,journey_id,user_id,full_name,email,role,created_at"],
     ["submissions", "id,journey_id,org_id,stage_id,reference,title,status,subject_name,subject_id_number,subject_province,date_of_death,officer_note,decided_by,decided_at,created_at,updated_at"],
     ["submission_documents", "id,submission_id,document_id,name,created_at"],
     ["events", "id,journey_id,submission_id,actor_id,actor_label,kind,message,created_at"],
     ["organizations", "id,kind,name,province,reference_prefix"],
     ["org_members", "id,org_id,user_id,full_name,is_admin"],
+    ["death_event", "id,journey_id,place_of_death,province,date_of_death,reported_by,reporting_channel,funeral_undertaker,notification_status,certificate_status,certificate_document_id,has_will,has_known_assets,created_at,updated_at"],
+    ["estate", "id,journey_id,estate_reference,estimated_value,will_status,marital_status,marital_regime,master_office_id,estate_status,reported_at,appointed_at,created_at,updated_at"],
   ])("every column the app selects from %s exists", async (table, columns) => {
     expect(await selectable(table, columns), `${table} is missing a column`).toBeNull();
   });

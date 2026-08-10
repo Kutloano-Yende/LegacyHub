@@ -86,12 +86,54 @@ export type DocumentRow = {
   stage_id: string | null;
   name: string;
   category: "Identity" | "Estate" | "Benefits" | "Insurance" | "Property";
-  status: "uploaded" | "missing";
+  status: "uploaded" | "missing" | "required" | "verified" | "not_applicable";
   storage_path: string;
   mime_type: string | null;
   size_bytes: number | null;
   uploaded_by: string | null;
+  verified_by: string | null;
+  verified_at: string | null;
   created_at: string;
+};
+
+/** The death-registration process — distinct from the estate. */
+export type DeathEventRow = {
+  id: string;
+  journey_id: string;
+  place_of_death: string | null;
+  province: string | null;
+  date_of_death: string | null;
+  reported_by: string | null;
+  reporting_channel: "home_affairs" | "saps" | "sa_mission_abroad" | "funeral_undertaker" | "other" | null;
+  funeral_undertaker: string | null;
+  notification_status: "not_started" | "in_progress" | "registered";
+  certificate_status: "not_issued" | "abridged_issued" | "unabridged_issued";
+  certificate_document_id: string | null;
+  has_will: boolean | null;
+  has_known_assets: boolean | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EstateStatus =
+  | "identified" | "reported" | "under_review" | "docs_requested"
+  | "accepted" | "representative_appointed" | "administration" | "distribution" | "finalised";
+
+/** The deceased estate administered under the Master of the High Court. */
+export type EstateRow = {
+  id: string;
+  journey_id: string;
+  estate_reference: string | null;
+  estimated_value: number | null;
+  will_status: "unknown" | "testate" | "intestate";
+  marital_status: "unknown" | "single" | "married" | "divorced" | "widowed";
+  marital_regime: "unknown" | "in_community" | "out_of_community_with_accrual" | "out_of_community_without_accrual" | "not_applicable";
+  master_office_id: string | null;
+  estate_status: EstateStatus;
+  reported_at: string | null;
+  appointed_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type GuideMessageRow = {

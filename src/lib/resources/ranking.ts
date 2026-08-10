@@ -13,7 +13,7 @@ export function kindsForStage(stageTitle: string): OrgKind[] {
   const t = (stageTitle ?? "").toLowerCase();
   if (t.includes("death regist") || t.includes("certificate")) return ["home_affairs"];
   if (t.includes("funeral")) return ["funeral_provider", "insurer"];
-  if (t.includes("estate report") || t.includes("administration") || t.includes("master")) return ["masters_office"];
+  if (t.includes("estate report") || t.includes("administration") || t.includes("master") || t.includes("appoint") || t.includes("representative")) return ["masters_office"];
   if (t.includes("retirement") || t.includes("benefit") || t.includes("pension")) return ["retirement_fund", "employer"];
   if (t.includes("insurance") || t.includes("policy")) return ["insurer", "bank"];
   if (t.includes("property") || t.includes("transfer") || t.includes("deeds")) return ["conveyancer", "attorney"];
