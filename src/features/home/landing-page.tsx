@@ -184,7 +184,7 @@ export function LandingPage() {
             <p className="font-mono text-[10.5px] uppercase tracking-[.16em] text-ember-400">The core experience</p>
             <h2 className="mt-4 text-balance text-3xl font-semibold sm:text-[2.6rem]">The Recovery Journey</h2>
             <p className="mt-5 max-w-lg text-[17px] leading-8 text-white/60">
-              Nine stages, from registering the death to final distribution. Honest waiting times, the documents each
+              Ten stages, from registering the death to final distribution. Honest waiting times, the documents each
               office wants, and a clear line between what's waiting on you and what's waiting on someone else.
             </p>
             <Button size="lg" variant="outline" className="mt-8 border-white/15 bg-white/10 text-white hover:bg-white/15" asChild>
@@ -237,7 +237,7 @@ export function LandingPage() {
           </motion.div>
 
           {[
-            { icon: Route, title: "Visual Journey Timeline", copy: "Nine stages, live progress, honest waiting times. The spatial home of the whole product." },
+            { icon: Route, title: "Visual Journey Timeline", copy: "Ten stages, live progress, honest waiting times. The spatial home of the whole product." },
             { icon: FolderLock, title: "Document vault", copy: "Photograph a certificate once. It's filed against every institution that needs it." },
             { icon: Users, title: "Family circle", copy: "Executor, beneficiaries, attorney — each sees what's theirs to see." },
             { icon: FileText, title: "Institution directory", copy: "Every office, form and requirement — with what to bring and what happens next." },

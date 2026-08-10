@@ -71,7 +71,7 @@ export function JourneyPage() {
         <PageHeading
           eyebrow={`${name} · Recovery journey`}
           title="One clear path through everything that comes next."
-          description="Nine stages, from registering the death to final distribution. Always honest about what's waiting on you, and what's waiting on someone else."
+          description={`${journeySteps.length} stages, from registering the death to final distribution. Always honest about what's waiting on you, and what's waiting on someone else.`}
         />
       </div>
 
